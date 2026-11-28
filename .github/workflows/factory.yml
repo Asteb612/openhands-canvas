@@ -89,6 +89,8 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Smoke test (container starts and stays up)
         run: docker/smoke-test.sh "$IMAGE:${{ steps.cfg.outputs.tag }}"
+      - name: Smoke test, Agent Server alone (CANVAS_SERVICES=agent, factory sandboxes)
+        run: SMOKE_SERVICES=agent docker/smoke-test.sh "$IMAGE:${{ steps.cfg.outputs.tag }}"
       - name: Push
         if: github.event_name != 'pull_request'
         run: docker push "$IMAGE:${{ steps.cfg.outputs.tag }}"

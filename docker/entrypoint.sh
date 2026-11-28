@@ -86,6 +86,18 @@ fi
 PORT="${PORT:-${CONFIG_PROXY_PORT:-8000}}"
 AGENT_SERVER_PORT="${AGENT_SERVER_PORT:-${CONFIG_AGENT_SERVER_PORT:-18000}}"
 AUTOMATION_PORT="${AUTOMATION_PORT:-${CONFIG_AUTOMATION_PORT:-18001}}"
+# factory: CANVAS_SERVICES=agent runs the Agent Server alone, listening on $PORT: no
+# automation service, no frontend/proxy and no editor (factory sandboxes: the Canvas
+# is served elsewhere and reaches the Agent Server directly). Default: all services.
+CANVAS_SERVICES="${CANVAS_SERVICES:-all}"
+case "$CANVAS_SERVICES" in
+  all) ;;
+  agent)
+    AGENT_SERVER_PORT="$PORT"
+    export OH_ENABLE_VSCODE=false  # the image sets it to true
+    ;;
+  *) echo "CANVAS_SERVICES must be 'all' or 'agent' (got '$CANVAS_SERVICES')" >&2; exit 1 ;;
+esac
 
 # The bundled editor is reached through a path prefix on the proxy port rather
 # than a published port of its own. The same prefix has to reach agent-server
@@ -620,6 +632,7 @@ fi
 PIDS+=($!)
 
 # ── 2. Start Automation Server ───────────────────────────────────────────────
+if [ "$CANVAS_SERVICES" != "agent" ]; then  # factory: no automation service in agent mode
 log "Starting automation server on port $AUTOMATION_PORT..."
 
 # File storage — use local filesystem unless the user has configured cloud
@@ -665,6 +678,7 @@ elif python -c "import openhands.automation" 2>/dev/null; then
 else
   log "WARNING: Automation server not found, skipping."
 fi
+fi  # factory: CANVAS_SERVICES
 
 # ── 3. Wait for backends to be ready ─────────────────────────────────────────
 wait_for_port() {
@@ -722,6 +736,23 @@ track_agent_server_liveness() {
 
 wait_for_port "$AGENT_SERVER_PORT" "Agent Server" 60 &
 WAIT_PID1=$!
+# factory: agent mode — wait for the Agent Server, then watch it alone (no frontend).
+if [ "$CANVAS_SERVICES" = "agent" ]; then
+  if wait "$WAIT_PID1"; then
+    mark_agent_server_up
+  fi
+  log "Agent Server only (CANVAS_SERVICES=agent) on port $AGENT_SERVER_PORT"
+  AGENT_PID="${PIDS[0]}"
+  while kill -0 "$AGENT_PID" 2>/dev/null; do
+    sleep 10 & wait $!
+    if ! track_agent_server_liveness; then
+      log_error "Agent server on port $AGENT_SERVER_PORT stopped responding — exiting so the restart policy can recover it"
+      exit 1
+    fi
+  done
+  log_error "Agent server (PID $AGENT_PID) exited"
+  exit 1
+fi
 wait_for_port "$AUTOMATION_PORT" "Automation Server" 60 &
 WAIT_PID2=$!
 if wait "$WAIT_PID1"; then

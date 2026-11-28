@@ -38,7 +38,10 @@ running() {
   [ "$(docker inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null)" = "true" ]
 }
 
-docker run -d --name "$NAME" -p "127.0.0.1:${PORT}:8000" "$IMAGE" >/dev/null
+# factory: SMOKE_SERVICES=agent checks the Agent Server alone (CANVAS_SERVICES=agent),
+# served on :8000 directly, and that no automation service, frontend or editor runs.
+SERVICES="${SMOKE_SERVICES:-all}"
+docker run -d --name "$NAME" -e "CANVAS_SERVICES=${SERVICES}" -p "127.0.0.1:${PORT}:8000" "$IMAGE" >/dev/null
 echo "Started ${IMAGE}; waiting up to ${READY_TIMEOUT}s for ${HEALTH_URL}"
 
 deadline=$((SECONDS + READY_TIMEOUT))
@@ -56,6 +59,16 @@ while [ "$SECONDS" -lt "$stable_until" ]; do
 done
 curl -fsS -o /dev/null --max-time 5 "$HEALTH_URL" ||
   fail "${HEALTH_URL} stopped answering"
+
+if [ "$SERVICES" = "agent" ]; then
+  procs=$(docker exec "$NAME" ps -eo args)
+  for p in openhands.automation static-server.mjs code-server; do
+    if printf '%s\n' "$procs" | grep -q "$p"; then fail "agent mode still runs $p"; fi
+  done
+  curl -fs -o /dev/null --max-time 5 "http://127.0.0.1:${PORT}/canvas/" &&
+    fail "agent mode serves the frontend"
+  echo "Agent mode: only the Agent Server runs"
+fi
 
 # The served agent-server comes from the base image, while system Python gets
 # its own copy as a dependency of openhands-workspace; a resolver conflict once
