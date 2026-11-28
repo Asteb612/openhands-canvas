@@ -20,6 +20,8 @@ export interface WorkflowNode {
   maxVisits?: number;
   board?: string;
   timeoutMinutes?: number;
+  /** The step needs the ticket's dev stack: it takes a stack place or waits for one. */
+  stack?: boolean;
   config: Record<string, unknown>;
 }
 
@@ -144,7 +146,11 @@ export interface ProjectSettings {
   paused?: ProjectPause | null;
   columns?: BoardColumn[];
   /** Set through PUT /projects/:id/docker (kept by the settings endpoint). */
-  docker?: { sidecarMemory?: string; containerMemory?: string };
+  docker?: {
+    sidecarMemory?: string;
+    containerMemory?: string;
+    stackSlots?: number;
+  };
 }
 
 /** Docker resources of a project's agent pod (GET /projects/:id/docker). */
@@ -160,6 +166,9 @@ export interface ProjectDocker {
   sidecarMemory: string | null;
   containerMemory: string | null;
   containerMemoryDefault: string;
+  /** Tickets whose stack may run at once (null = default); older orchestrators omit it. */
+  stackSlots?: number | null;
+  stackSlotsDefault?: number;
   live: {
     /** Applied cap (null = none), where it comes from, usage in bytes. */
     limit: string | null;

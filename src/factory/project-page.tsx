@@ -712,6 +712,7 @@ function DockerSection({ project }: { project: FactoryProject }) {
   const change = (v: {
     sidecarMemory?: string | null;
     containerMemory?: string | null;
+    stackSlots?: number | null;
   }) =>
     set.mutate(
       { projectId: project.id, ...v },
@@ -791,6 +792,30 @@ function DockerSection({ project }: { project: FactoryProject }) {
               <option value="0">{t("memNone")}</option>
             </select>
           </Field>
+          {data.stackSlotsDefault !== undefined && (
+            <Field label={t("stackSlots")} hint={t("stackSlotsHint")}>
+              <select
+                className={selectClassName}
+                value={data.stackSlots ?? ""}
+                disabled={set.isPending}
+                onChange={(e) =>
+                  change({
+                    stackSlots: e.target.value ? Number(e.target.value) : null,
+                  })
+                }
+                data-testid="docker-stack-slots"
+              >
+                <option value="">
+                  {t("memDefault", { value: String(data.stackSlotsDefault) })}
+                </option>
+                {[1, 2, 3, 4].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
         </div>
         {live && (
           <div

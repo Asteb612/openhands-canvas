@@ -166,6 +166,12 @@ export const WORKFLOW_STRINGS = {
   ],
   wfTimeout: ["Délai (minutes)", "Timeout (minutes)"],
   wfTimeoutHint: ["Ajoute une sortie « timeout ».", "Adds a “timeout” output."],
+  wfStackField: ["Stack du ticket", "Ticket's stack"],
+  wfStack: ["Utilise la stack", "Uses the stack"],
+  wfStackHint: [
+    "L'étape prend une place de stack (Projet > Ressources Docker) ou attend qu'une se libère. À cocher sur les étapes qui démarrent ou utilisent la stack : démo, aperçu, test manuel.",
+    "The step takes a stack place (Project > Docker resources) or waits for one. Check it on steps that start or use the stack: demo, preview, manual test.",
+  ],
   wfBoard: [
     "Colonne du projet GitHub pendant ce nœud",
     "GitHub project column during this node",

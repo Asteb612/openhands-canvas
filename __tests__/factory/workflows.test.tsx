@@ -592,6 +592,17 @@ describe("Workflows pages", () => {
     ).definition.nodes;
   }
 
+  it("a node can be marked as using the ticket's stack (stack places)", async () => {
+    const user = userEvent.setup();
+    renderPage("/factory/workflows/mine/edit?node=review");
+    expect(await screen.findByTestId("wf-node-id")).toHaveValue("review");
+    const inspector = screen.getByTestId("wf-inspector");
+    await user.click(within(inspector).getByText("Node options"));
+    await user.click(within(inspector).getByText("Uses the stack"));
+    const review = (await savedNodes()).find((n) => n.id === "review")!;
+    expect(review.stack).toBe(true);
+  });
+
   it("an agent node's end-of-turn checks (Stop hook) are project command names", async () => {
     const user = userEvent.setup();
     renderPage("/factory/workflows/mine/edit");

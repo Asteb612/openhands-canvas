@@ -123,6 +123,14 @@ export function NodeInspector({
               onChange={(timeoutMinutes) => setBase({ timeoutMinutes })}
             />
           </Field>
+          <Field label={t("wfStackField")} hint={t("wfStackHint")}>
+            <Check
+              label={t("wfStack")}
+              checked={!!node.stack}
+              disabled={readOnly}
+              onChange={(v) => setBase({ stack: v || undefined })}
+            />
+          </Field>
           <Field label={t("wfBoard")}>
             <Text
               value={node.board}

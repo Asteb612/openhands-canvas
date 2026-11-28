@@ -461,6 +461,11 @@ const BASE = {
   ],
   sidecarMemory: ["Mémoire des conteneurs Docker", "Docker containers' memory"],
   containerMemory: ["Limite par conteneur", "Per-container limit"],
+  stackSlots: ["Places de stack", "Stack places"],
+  stackSlotsHint: [
+    "Tickets dont la stack peut tourner en même temps. Les étapes marquées « Utilise la stack » (démo, aperçu, test manuel) en prennent une ou attendent ; hors de ces étapes, l'agent ne démarre sa stack que si une place est libre.",
+    'Tickets whose stack may run at once. Steps marked "Uses the stack" (demo, preview, manual test) take one or wait; outside them, the agent starts its stack only when a place is free.',
+  ],
   memDefault: ["Par défaut ({value})", "Default ({value})"],
   memNone: ["Aucune limite", "No limit"],
   memMaxHint: [
