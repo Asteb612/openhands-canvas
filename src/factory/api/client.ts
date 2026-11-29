@@ -106,6 +106,11 @@ export const factoryKeys = {
   review: (runId: number | null) => ["factory", "review", runId] as const,
   ticket: (conversationId: string | undefined) =>
     ["factory", "ticket", conversationId] as const,
+  token: (project: string) => ["factory", "token", project] as const,
+  sandboxes: (project: string) => ["factory", "sandboxes", project] as const,
+  runSandbox: (runId: number) => ["factory", "run-sandbox", runId] as const,
+  archive: (runId: number, conversation: string | null) =>
+    ["factory", "archive", runId, conversation] as const,
 };
 
 export const QUIET = { disableToast: true } as const;

@@ -189,6 +189,8 @@ export interface FactoryProject {
   error: string | null;
   active: boolean;
   subscription: string | null;
+  /** shared: the project's agent pod; sandbox: one sandbox per run (older orchestrators omit it). */
+  runtime?: "shared" | "sandbox";
   paused: ProjectPause | null;
   /** Canvas backend of the project's Agent Server in the command center. */
   backend: { id: string; path: string };
@@ -303,6 +305,8 @@ export interface FactoryRun {
   node: string | null;
   prNumber: number | null;
   conversationId: string | null;
+  /** Its sandbox (runtime "sandbox"); released: removed or paused after the run, archived. */
+  sandbox?: { id: string; released: boolean } | null;
   updatedAt: string;
   workflowName?: string;
   nodeLabel?: string | null;
@@ -332,4 +336,69 @@ export interface ProjectCommand {
   timeoutSeconds: number;
   /** Why it cannot run in the agent pod; null when it can. */
   unavailable: string | null;
+}
+
+/** Claude subscription token of a sandbox-runtime project: metadata only, never the value. */
+export interface SubscriptionToken {
+  set: boolean;
+  by: string | null;
+  at: string | null;
+  /** About a year after it was pasted: an estimate (the real expiry is not known). */
+  estimatedExpiry: string | null;
+  estimate: true;
+  /** The sandbox service's own record (null: none, or unreachable: see serviceError). */
+  service?: { setAt: string; expiresAt: string | null } | null;
+  serviceError?: string | null;
+}
+
+export type SandboxState = "starting" | "ready" | "paused" | "failed";
+
+export interface ProjectSandbox {
+  id: string;
+  template: string;
+  state: SandboxState;
+  run: number | null;
+  createdAt: string;
+  leaseUntil: string | null;
+  deadline: string;
+  error: string | null;
+}
+
+export interface SandboxPool {
+  size: number;
+  ready: number;
+  starting: number;
+  failed: number;
+}
+
+export interface ProjectSandboxes {
+  runtime: "shared" | "sandbox";
+  template: string | null;
+  sandboxes: ProjectSandbox[];
+  pools: Record<string, SandboxPool> | null;
+}
+
+/** A run's sandbox (GET /runs/:id/sandbox). */
+export interface RunSandbox {
+  sandboxId: string | null;
+  released: boolean;
+  releasedAt: string | null;
+  state: SandboxState | null;
+  leaseUntil: string | null;
+  conversationId: string | null;
+  archived: boolean;
+  /** Canvas backend of the sandbox's Agent Server while it runs (key added server-side). */
+  backend: { id: string; path: string } | null;
+}
+
+export interface SandboxArchive {
+  manifest: {
+    run?: number;
+    at?: string;
+    conversations?: string[];
+    files?: string[];
+    workspace?: string;
+  };
+  conversation?: string;
+  events?: unknown;
 }

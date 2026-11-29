@@ -24,8 +24,79 @@ const PREFIX = "factory-";
 
 export const projectBackendId = (project: string) => `${PREFIX}${project}`;
 
+/**
+ * A run's sandbox (runtime "sandbox") is a backend of its own, `sandbox-run-<run>.<project>`
+ * (host: the orchestrator's proxy, which adds that sandbox's key): the project stays
+ * selected while one of its sandboxes is the active backend.
+ */
+const SANDBOX_PREFIX = "sandbox-run-";
+/** Sandbox backends kept registered at most (the oldest go first). */
+const SANDBOX_BACKENDS_MAX = 5;
+
 export function projectOfBackend(backendId: string | undefined): string | null {
+  if (backendId?.startsWith(SANDBOX_PREFIX)) {
+    const at = backendId.indexOf(".");
+    return at > 0 ? backendId.slice(at + 1) || null : null;
+  }
   return backendId?.startsWith(PREFIX) ? backendId.slice(PREFIX.length) : null;
+}
+
+export const isSandboxBackend = (backendId: string) =>
+  backendId.startsWith(SANDBOX_PREFIX);
+
+/** The backends with a run's sandbox added (or refreshed), older sandbox ones dropped. */
+export function withSandboxBackend(
+  current: Backend[],
+  backend: { id: string; path: string },
+  name: string,
+  origin: string,
+): Backend[] {
+  const host = `${origin}${backend.path}`;
+  const prev = current.find((b) => b.id === backend.id);
+  const next: Backend = {
+    ...(prev ?? {}),
+    id: backend.id,
+    name,
+    host,
+    apiKey: "",
+    kind: "local",
+    connectionRevision:
+      prev && prev.host !== host
+        ? (prev.connectionRevision ?? 0) + 1
+        : prev?.connectionRevision,
+  };
+  const others = current.filter((b) => b.id !== backend.id);
+  const sandboxes = others.filter((b) => isSandboxBackend(b.id));
+  const drop = new Set(
+    sandboxes
+      .slice(0, Math.max(0, sandboxes.length - (SANDBOX_BACKENDS_MAX - 1)))
+      .map((b) => b.id),
+  );
+  return [...others.filter((b) => !drop.has(b.id)), next];
+}
+
+/** Registers a run's sandbox backend and returns the in-app link to its conversation. */
+export function openSandboxConversation(
+  backend: { id: string; path: string },
+  name: string,
+  conversationId: string,
+): string {
+  setRegisteredBackends(
+    withSandboxBackend(
+      getRegisteredBackends(),
+      backend,
+      name,
+      window.location.origin,
+    ),
+  );
+  return `/conversations/${conversationId}?${BACKEND_QUERY_PARAM}=${encodeURIComponent(backend.id)}`;
+}
+
+/** Forgets a released run's sandbox backend (its Agent Server is gone). */
+export function dropSandboxBackend(backendId: string): void {
+  const current = getRegisteredBackends();
+  if (current.some((b) => b.id === backendId))
+    setRegisteredBackends(current.filter((b) => b.id !== backendId));
 }
 
 /** In-app link to a project's conversation, resolved against that project's backend. */

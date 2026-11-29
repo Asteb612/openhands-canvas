@@ -747,6 +747,73 @@ const BASE = {
   agentSaved: ["Workflow {id} enregistré (v{v})", "Workflow {id} saved (v{v})"],
   wfIdLabel: ["Identifiant", "Identifier"],
   open: ["Ouvrir", "Open"],
+  // sandboxes (runtime "sandbox")
+  tokenSection: ["Abonnement Claude", "Claude subscription"],
+  tokenHint: [
+    "Les sandboxes de ce projet utilisent ton abonnement Claude, jamais une clé API. Génère le token toi-même avec `claude setup-token` (sur ta machine, connecté à ton abonnement), puis colle-le ici : il est envoyé une fois au service de sandboxes et n'est plus jamais affiché.",
+    "This project's sandboxes use your Claude subscription, never an API key. Generate the token yourself with `claude setup-token` (on your machine, signed in to your subscription), then paste it here: it is sent once to the sandbox service and never shown again.",
+  ],
+  tokenNone: [
+    "Aucun token enregistré : les runs en sandbox attendent qu'il soit collé.",
+    "No token saved: sandbox runs wait until one is pasted.",
+  ],
+  tokenSetBy: ["Enregistré le {at} par {by}.", "Saved on {at} by {by}."],
+  tokenExpiry: [
+    "Expiration estimée vers le {at} (estimation : un token dure environ un an).",
+    "Estimated expiry around {at} (an estimate: a token lasts about a year).",
+  ],
+  tokenExpirySoon: [
+    "Le token expire bientôt (estimation, vers le {at}) : génère-en un nouveau avec `claude setup-token` et colle-le ici.",
+    "The token expires soon (estimate, around {at}): generate a new one with `claude setup-token` and paste it here.",
+  ],
+  tokenServiceMissing: [
+    "Le service de sandboxes n'a pas de token : colle-le à nouveau.",
+    "The sandbox service has no token: paste it again.",
+  ],
+  tokenServiceError: [
+    "Service de sandboxes injoignable : {msg}",
+    "Sandbox service unreachable: {msg}",
+  ],
+  tokenLabel: ["Nouveau token", "New token"],
+  tokenPlaceholder: ["sk-ant-oat01-…", "sk-ant-oat01-…"],
+  tokenSave: ["Enregistrer le token", "Save the token"],
+  tokenSaved: [
+    "Token enregistré ({n} run(s) relancé(s))",
+    "Token saved ({n} run(s) resumed)",
+  ],
+  sbxSection: ["Sandboxes", "Sandboxes"],
+  sbxHint: [
+    "Une sandbox par run, créée au démarrage et libérée à la fin (archive gardée).",
+    "One sandbox per run, created at its start and released at its end (archive kept).",
+  ],
+  sbxActive: ["Actives", "Active"],
+  sbxPaused: ["En pause", "Paused"],
+  sbxPool: ["Pool prêt", "Pool ready"],
+  sbxNone: ["Aucune sandbox en cours.", "No sandbox running."],
+  sbxRun: ["run {id}", "run {id}"],
+  sbxUnavailable: [
+    "Service de sandboxes injoignable.",
+    "Sandbox service unreachable.",
+  ],
+  sbxPausedConversation: [
+    "La sandbox de ce run est en pause (le run attend) : la conversation s'ouvrira quand elle reprendra.",
+    "This run's sandbox is paused (the run is waiting): the conversation opens once it resumes.",
+  ],
+  sbxStarting: [
+    "La sandbox de ce run démarre : réessaie dans un instant.",
+    "This run's sandbox is starting: try again in a moment.",
+  ],
+  archiveTitle: ["Conversation archivée", "Archived conversation"],
+  archiveHint: [
+    "La sandbox de ce run est libérée : voici la conversation archivée, en lecture seule.",
+    "This run's sandbox is released: here is the archived conversation, read-only.",
+  ],
+  archiveNone: [
+    "Pas d'archive pour ce run (sandbox supprimée sans archive).",
+    "No archive for this run (sandbox removed without archive).",
+  ],
+  archiveEmpty: ["Conversation vide.", "Empty conversation."],
+  archiveFrom: ["Archivée le {at}", "Archived on {at}"],
 } as const;
 
 const S = { ...BASE, ...WORKFLOW_STRINGS } as const;

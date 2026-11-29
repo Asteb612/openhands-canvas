@@ -44,6 +44,7 @@ import {
 } from "./notifier";
 import { useSelectedProject } from "./project-context";
 import { RUN_STATES, stateLook } from "./states";
+import { SubscriptionTokenSection } from "./sandbox";
 import { defaultColumns } from "./tickets/columns";
 import {
   Button,
@@ -976,6 +977,9 @@ export default function FactoryProjectPage() {
         ) : (
           <>
             <StateSection project={project} />
+            {project.runtime === "sandbox" && (
+              <SubscriptionTokenSection project={project} />
+            )}
             <WorkflowsSection project={project} />
             <ColumnsSection key={project.id} project={project} />
             <NotificationsSection project={project} />

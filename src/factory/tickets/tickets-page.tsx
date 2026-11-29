@@ -25,7 +25,8 @@ import { DecisionModal } from "../decision-panel";
 import { isScheduledRun, useRunSubject } from "../describe";
 import { since } from "../format";
 import { useFactoryT } from "../i18n";
-import { conversationPath, useSelectedProject } from "../project-context";
+import { useSelectedProject } from "../project-context";
+import { RunConversationLink } from "../sandbox";
 import { RunStateChip } from "../run-status";
 import { useResume } from "../resume-run";
 import { isTerminal } from "../states";
@@ -142,15 +143,7 @@ function TicketCard({
             {t("decide")}
           </Button>
         )}
-        {run.conversationId && (
-          <Link
-            to={conversationPath(run.project, run.conversationId)}
-            className={textActionClassName}
-            data-testid={`ticket-open-${run.id}`}
-          >
-            {t("conversation")}
-          </Link>
-        )}
+        <RunConversationLink run={run} testId={`ticket-open-${run.id}`} />
         {prUrl && (
           <a
             href={prUrl}
@@ -279,14 +272,7 @@ function TicketRow({
           {t("decide")}
         </Button>
       )}
-      {run.conversationId && (
-        <Link
-          to={conversationPath(run.project, run.conversationId)}
-          className={cn(textActionClassName, "shrink-0")}
-        >
-          {t("conversation")}
-        </Link>
-      )}
+      <RunConversationLink run={run} className="shrink-0" />
     </ActivityRow>
   );
 }

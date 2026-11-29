@@ -25,7 +25,8 @@ import { DecisionModal } from "./decision-panel";
 import { isScheduledRun, useFormatDateTime, useRunSubject } from "./describe";
 import { formatDuration, since } from "./format";
 import { useFactoryT } from "./i18n";
-import { conversationPath, useSelectedProject } from "./project-context";
+import { useSelectedProject } from "./project-context";
+import { RunConversationLink, SandboxesPanel } from "./sandbox";
 import { RunStateChip } from "./run-status";
 import { isTerminal } from "./states";
 import { FactoryStatusBar } from "./tickets/status-bar";
@@ -40,7 +41,6 @@ import {
   PageHeading,
   StateMessage,
   SubHeading,
-  textActionClassName,
 } from "./ui";
 
 const DAY = 86_400_000;
@@ -84,14 +84,7 @@ function RunRow({
           {t("decide")}
         </Button>
       )}
-      {run.conversationId && (
-        <Link
-          to={conversationPath(run.project, run.conversationId)}
-          className={`${textActionClassName} shrink-0`}
-        >
-          {t("conversation")}
-        </Link>
-      )}
+      <RunConversationLink run={run} className="shrink-0" />
     </ActivityRow>
   );
 }
@@ -209,6 +202,8 @@ export default function DashboardPage() {
           {t("apiUnreachable", { msg: (error as Error).message })}
         </StateMessage>
       )}
+
+      {project?.runtime === "sandbox" && <SandboxesPanel project={project} />}
 
       <section className="flex flex-col gap-3" data-testid="dash-to-handle">
         <SubHeading meta={t("toHandleHint")}>{t("toHandle")}</SubHeading>
