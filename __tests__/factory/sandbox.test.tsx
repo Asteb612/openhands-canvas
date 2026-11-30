@@ -322,6 +322,46 @@ describe("run conversation", () => {
     expect(registered.active).toBe("sandbox-run-8.autoriz");
   });
 
+  it("project behind the gateway: a running sandbox's conversation opens on the project's backend", async () => {
+    registered.list = [
+      {
+        id: "factory-autoriz",
+        name: "A",
+        host: `${window.location.origin}/factory-api/agents/autoriz`,
+        apiKey: "",
+        kind: "local",
+      },
+    ];
+    handler = (url) =>
+      url.endsWith("/runs/12/sandbox")
+        ? {
+            sandboxId: "sbx-1",
+            released: false,
+            releasedAt: null,
+            state: "ready",
+            leaseUntil: null,
+            conversationId: "c1",
+            archived: false,
+            backend: {
+              id: "sandbox-run-12.autoriz",
+              path: "/factory-api/sandbox-agents/12",
+            },
+          }
+        : {};
+    wrap(
+      <RunConversationLink
+        run={run({ sandbox: { id: "sbx-1", released: false } })}
+        testId="open"
+      />,
+    );
+    await userEvent.click(screen.getByTestId("open"));
+    expect(await screen.findByTestId("where")).toHaveTextContent(
+      "/conversations/c1?backend=factory-autoriz",
+    );
+    expect(registered.active).toBe("factory-autoriz");
+    expect(registered.list.map((b) => b.id)).toEqual(["factory-autoriz"]);
+  });
+
   it("released sandbox: the archived conversation, read-only", async () => {
     handler = (url) => {
       if (url.endsWith("/runs/12/sandbox"))

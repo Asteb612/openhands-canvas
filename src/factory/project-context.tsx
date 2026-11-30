@@ -97,6 +97,17 @@ export function openSandboxConversation(
   return `/conversations/${conversationId}?${BACKEND_QUERY_PARAM}=${encodeURIComponent(backend.id)}`;
 }
 
+/**
+ * Whether the project's backend is the orchestrator's gateway (one backend per project:
+ * its sandboxes' conversations are reached through it, no sandbox backend needed).
+ */
+export function isGatewayProject(project: string): boolean {
+  const id = projectBackendId(project);
+  return getRegisteredBackends().some(
+    (b) => b.id === id && b.host.includes("/factory-api/agents/"),
+  );
+}
+
 /** Makes a project's backend active (before following a link to one of its conversations). */
 export function activateProjectBackend(project: string): void {
   const id = projectBackendId(project);
