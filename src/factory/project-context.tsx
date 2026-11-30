@@ -6,7 +6,7 @@
  * switching the backend elsewhere in Canvas changes the project.
  */
 import React from "react";
-import { useLocation } from "react-router";
+import { useInRouterContext, useLocation } from "react-router";
 import {
   useActiveBackend,
   useActiveBackendContext,
@@ -223,8 +223,13 @@ export function useSelectedProject(): {
  * Headless: registers the projects' backends. Choosing the project is Canvas' own
  * backend selector (project = backend), so the factory adds no second selector.
  */
-export function FactoryProjectSync(): null {
+export function FactoryProjectSync(): React.ReactElement | null {
   useSyncProjectBackends();
+  // Outside a router (some unit tests mount the sidebar alone): no links to follow.
+  return useInRouterContext() ? <FollowLinkBackend /> : null;
+}
+
+function FollowLinkBackend(): null {
   useFollowLinkBackend();
   return null;
 }
