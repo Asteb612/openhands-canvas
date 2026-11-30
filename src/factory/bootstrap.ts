@@ -7,6 +7,7 @@
 import React from "react";
 import { useProjects } from "./api";
 import { useSyncProjectBackends } from "./project-context";
+import { installConversationHeader } from "./conversation-header";
 
 /** True while the factory API answer is awaited (render a loader, not onboarding). */
 export function useFactoryBootstrap(
@@ -15,6 +16,8 @@ export function useFactoryBootstrap(
 ): boolean {
   const { data, isPending } = useProjects();
   useSyncProjectBackends();
+  // Requests to a project gateway name the open conversation (conversation-header.ts).
+  React.useEffect(() => installConversationHeader(), []);
   const done = Boolean(data?.length);
   React.useEffect(() => {
     if (enabled && done) onProjects();

@@ -144,8 +144,15 @@ function AppContent() {
   // The BackendSelector is in the middle of redirecting us away from
   // this route — don't toast/navigate based on a 404 that's just
   // "this id doesn't exist on the new backend".
+  // factory: a link pinning another registered backend (`?backend=`) is being followed
+  // (the active backend switches to it): a miss on the previous one means nothing yet.
+  const pinnedElsewhere = !!pinned && !isPinnedToActive;
   const ownerLookupMissed =
-    isSuccess && !!isAuthed && !backendChanged && !conversation;
+    isSuccess &&
+    !!isAuthed &&
+    !backendChanged &&
+    !pinnedElsewhere &&
+    !conversation;
 
   // On cloud, a conversation the owner lookup cannot see may still be shared
   // with this user: public, or created by an automation in one of their orgs.

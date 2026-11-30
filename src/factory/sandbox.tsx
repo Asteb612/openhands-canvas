@@ -29,8 +29,10 @@ import {
 } from "./api";
 import { useFactoryLocale, useFactoryT } from "./i18n";
 import {
+  activateProjectBackend,
   conversationPath,
   dropSandboxBackend,
+  isGatewayProject,
   openSandboxConversation,
 } from "./project-context";
 import {
@@ -181,6 +183,7 @@ export function RunConversationLink({
     return (
       <Link
         to={conversationPath(run.project, run.conversationId)}
+        onClick={() => activateProjectBackend(run.project)}
         className={cls}
         data-testid={testId}
       >
@@ -194,6 +197,10 @@ export function RunConversationLink({
       if (s.released || !s.sandboxId) {
         if (s.sandboxId) dropSandboxBackend(sandboxBackendIdOf(run));
         setArchive(true);
+      } else if (isGatewayProject(run.project) && run.conversationId) {
+        // The project's backend routes to the sandbox owning the conversation.
+        activateProjectBackend(run.project);
+        navigate(conversationPath(run.project, run.conversationId));
       } else if (s.backend && run.conversationId) {
         navigate(
           openSandboxConversation(
