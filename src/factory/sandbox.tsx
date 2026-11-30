@@ -29,6 +29,7 @@ import {
 } from "./api";
 import { useFactoryLocale, useFactoryT } from "./i18n";
 import {
+  activateProjectBackend,
   conversationPath,
   dropSandboxBackend,
   openSandboxConversation,
@@ -181,6 +182,7 @@ export function RunConversationLink({
     return (
       <Link
         to={conversationPath(run.project, run.conversationId)}
+        onClick={() => activateProjectBackend(run.project)}
         className={cls}
         data-testid={testId}
       >

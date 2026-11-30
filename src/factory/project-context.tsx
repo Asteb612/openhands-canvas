@@ -6,6 +6,7 @@
  * switching the backend elsewhere in Canvas changes the project.
  */
 import React from "react";
+import { useLocation } from "react-router";
 import {
   useActiveBackend,
   useActiveBackendContext,
@@ -16,7 +17,10 @@ import {
   setActiveSelection,
   setRegisteredBackends,
 } from "#/api/backend-registry/active-store";
-import { BACKEND_QUERY_PARAM } from "#/api/backend-registry/url-selection";
+import {
+  BACKEND_QUERY_PARAM,
+  readBackendSelectionFromUrl,
+} from "#/api/backend-registry/url-selection";
 import type { Backend } from "#/api/backend-registry/types";
 import { useProjects, type FactoryProject } from "./api";
 
@@ -89,7 +93,18 @@ export function openSandboxConversation(
       window.location.origin,
     ),
   );
+  setActiveSelection({ backendId: backend.id });
   return `/conversations/${conversationId}?${BACKEND_QUERY_PARAM}=${encodeURIComponent(backend.id)}`;
+}
+
+/** Makes a project's backend active (before following a link to one of its conversations). */
+export function activateProjectBackend(project: string): void {
+  const id = projectBackendId(project);
+  if (
+    getSnapshot().active.backend.id !== id &&
+    getRegisteredBackends().some((b) => b.id === id)
+  )
+    setActiveSelection({ backendId: id });
 }
 
 /** Forgets a released run's sandbox backend (its Agent Server is gone). */
@@ -210,5 +225,32 @@ export function useSelectedProject(): {
  */
 export function FactoryProjectSync(): null {
   useSyncProjectBackends();
+  useFollowLinkBackend();
   return null;
+}
+
+/**
+ * Canvas reads `?backend=` only when the app loads: an in-app link to a conversation of
+ * another backend (a sandbox run's, then the project's shared Agent Server, or the
+ * reverse) kept the previous backend active and showed "This conversation does not
+ * exist". On each navigation whose URL pins a registered backend other than the active
+ * one, that backend becomes active. Only navigations count: choosing a backend in the
+ * selector afterwards is never undone.
+ */
+export function useFollowLinkBackend(): void {
+  const location = useLocation();
+  const ctx = useBackendSwitcher();
+  const setActive = ctx?.setActive;
+  const handled = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (handled.current === location.key) return;
+    handled.current = location.key;
+    const pinned = readBackendSelectionFromUrl(
+      getRegisteredBackends(),
+      location.search,
+    );
+    if (!pinned || pinned.backendId === getSnapshot().active.backend.id) return;
+    if (setActive) setActive(pinned.backendId, pinned.orgId);
+    else setActiveSelection(pinned);
+  }, [location.key, location.search, setActive]);
 }

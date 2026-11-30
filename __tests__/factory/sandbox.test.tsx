@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FactoryProject, FactoryRun } from "#/factory/api";
 import {
   projectOfBackend,
+  useFollowLinkBackend,
   withSandboxBackend,
 } from "#/factory/project-context";
 import {
@@ -16,7 +17,10 @@ import {
 } from "#/factory/sandbox";
 import type { Backend } from "#/api/backend-registry/types";
 
-const registered = vi.hoisted(() => ({ list: [] as Backend[] }));
+const registered = vi.hoisted(() => ({
+  list: [] as Backend[],
+  active: "" as string,
+}));
 vi.mock("#/api/backend-registry/active-store", async (orig) => {
   const real =
     await orig<typeof import("#/api/backend-registry/active-store")>();
@@ -26,6 +30,14 @@ vi.mock("#/api/backend-registry/active-store", async (orig) => {
     setRegisteredBackends: (b: Backend[]) => {
       registered.list = b;
     },
+    setActiveSelection: (sel: { backendId: string } | null) => {
+      registered.active = sel?.backendId ?? "";
+    },
+    getSnapshot: () => ({
+      backends: registered.list,
+      selection: null,
+      active: { backend: { id: registered.active }, orgId: null },
+    }),
   };
 });
 
@@ -68,6 +80,7 @@ let handler: Handler;
 beforeEach(() => {
   calls = [];
   registered.list = [];
+  registered.active = "";
   vi.spyOn(globalThis, "fetch").mockImplementation((async (
     input: string | URL | Request,
     init: RequestInit = {},
@@ -223,6 +236,7 @@ describe("run conversation", () => {
     expect(await screen.findByTestId("where")).toHaveTextContent(
       "/conversations/c1?backend=sandbox-run-12.autoriz",
     );
+    expect(registered.active).toBe("sandbox-run-12.autoriz");
     expect(registered.list).toEqual([
       expect.objectContaining({
         id: "sandbox-run-12.autoriz",
@@ -230,6 +244,82 @@ describe("run conversation", () => {
         apiKey: "",
       }),
     ]);
+  });
+
+  it("shared run opened while a sandbox backend is active: switches back to the project's backend first", async () => {
+    handler = () => ({});
+    registered.list = [
+      {
+        id: "factory-autoriz",
+        name: "A",
+        host: "h",
+        apiKey: "",
+        kind: "local",
+      },
+      {
+        id: "sandbox-run-8.autoriz",
+        name: "S",
+        host: "s",
+        apiKey: "",
+        kind: "local",
+      },
+    ];
+    registered.active = "sandbox-run-8.autoriz";
+    wrap(<RunConversationLink run={run()} testId="open" />);
+    await userEvent.click(screen.getByTestId("open"));
+    expect(await screen.findByTestId("where")).toHaveTextContent(
+      "/conversations/c1?backend=factory-autoriz",
+    );
+    expect(registered.active).toBe("factory-autoriz");
+  });
+
+  it("any in-app link pinning another registered backend makes it active (not the selector's later choice)", () => {
+    registered.list = [
+      {
+        id: "factory-autoriz",
+        name: "A",
+        host: "h",
+        apiKey: "",
+        kind: "local",
+      },
+      {
+        id: "sandbox-run-8.autoriz",
+        name: "S",
+        host: "s",
+        apiKey: "",
+        kind: "local",
+      },
+    ];
+    registered.active = "sandbox-run-8.autoriz";
+    function Follow() {
+      useFollowLinkBackend();
+      return null;
+    }
+    const { rerender } = render(
+      <MemoryRouter
+        initialEntries={["/conversations/c1?backend=factory-autoriz"]}
+      >
+        <Follow />
+      </MemoryRouter>,
+    );
+    expect(registered.active).toBe("factory-autoriz");
+    // The owner picks another backend afterwards on the same page: left alone.
+    registered.active = "sandbox-run-8.autoriz";
+    rerender(
+      <MemoryRouter
+        initialEntries={["/conversations/c1?backend=factory-autoriz"]}
+      >
+        <Follow />
+      </MemoryRouter>,
+    );
+    expect(registered.active).toBe("sandbox-run-8.autoriz");
+    // Unknown backend in the link: ignored.
+    render(
+      <MemoryRouter initialEntries={["/conversations/c2?backend=elsewhere"]}>
+        <Follow />
+      </MemoryRouter>,
+    );
+    expect(registered.active).toBe("sandbox-run-8.autoriz");
   });
 
   it("released sandbox: the archived conversation, read-only", async () => {
