@@ -6,7 +6,7 @@
  * switching the backend elsewhere in Canvas changes the project.
  */
 import React from "react";
-import { useInRouterContext, useLocation } from "react-router";
+import { useInRouterContext, useLocation, useNavigate } from "react-router";
 import {
   useActiveBackend,
   useActiveBackendContext,
@@ -101,11 +101,30 @@ export function openSandboxConversation(
  * Whether the project's backend is the orchestrator's gateway (one backend per project:
  * its sandboxes' conversations are reached through it, no sandbox backend needed).
  */
-export function isGatewayProject(project: string): boolean {
+const GATEWAY_PATH = "/factory-api/agents/";
+
+export function isGatewayProject(
+  project: string,
+  backends: Backend[] = getRegisteredBackends(),
+): boolean {
   const id = projectBackendId(project);
-  return getRegisteredBackends().some(
-    (b) => b.id === id && b.host.includes("/factory-api/agents/"),
-  );
+  return backends.some((b) => b.id === id && b.host.includes(GATEWAY_PATH));
+}
+
+/**
+ * The backend that now serves a link's backend: a sandbox backend of a project behind
+ * the gateway is that project's backend (the gateway finds the sandbox from the
+ * conversation id). Any other id is returned as it is.
+ */
+export function transferredBackendId(
+  backendId: string,
+  backends: Backend[] = getRegisteredBackends(),
+): string {
+  if (!isSandboxBackend(backendId)) return backendId;
+  const project = projectOfBackend(backendId);
+  return project && isGatewayProject(project, backends)
+    ? projectBackendId(project)
+    : backendId;
 }
 
 /** Makes a project's backend active (before following a link to one of its conversations). */
@@ -140,7 +159,18 @@ export function projectBackends(
   origin: string,
 ): Backend[] {
   const wanted = projects.filter((p) => p.status !== "error" || p.repo);
-  const others = current.filter((b) => !b.id.startsWith(PREFIX));
+  const gateway = new Set(
+    wanted
+      .filter((p) => p.backend.path.startsWith(GATEWAY_PATH))
+      .map((p) => p.id),
+  );
+  // Behind the gateway a project's sandbox backends are no longer needed: their
+  // conversations are reached through the project's backend.
+  const others = current.filter(
+    (b) =>
+      !b.id.startsWith(PREFIX) &&
+      !(isSandboxBackend(b.id) && gateway.has(projectOfBackend(b.id) ?? "")),
+  );
   const mine = wanted.map((p): Backend => {
     const prev = current.find((b) => b.id === p.backend.id);
     const host = `${origin}${p.backend.path}`;
@@ -177,7 +207,10 @@ export function useSyncProjectBackends(): void {
     const next = projectBackends(current, projects, window.location.origin);
     if (!sameBackends(current, next)) setRegisteredBackends(next);
     const active = getSnapshot().active.backend.id;
-    if (!next.some((b) => b.id === active)) {
+    const moved = transferredBackendId(active, next);
+    if (moved !== active && next.some((b) => b.id === moved)) {
+      setActiveSelection({ backendId: moved });
+    } else if (!next.some((b) => b.id === active)) {
       const first = projects.find((p) => p.status === "ok") ?? projects[0];
       if (first) setActiveSelection({ backendId: first.backend.id });
     }
@@ -255,12 +288,32 @@ function FollowLinkBackend(): null {
  */
 export function useFollowLinkBackend(): void {
   const location = useLocation();
+  const navigate = useNavigate();
   const ctx = useBackendSwitcher();
   const setActive = ctx?.setActive;
   const handled = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (handled.current === location.key) return;
     handled.current = location.key;
+    // A link to a sandbox backend of a project now behind the gateway (an older link,
+    // a bookmark): rewritten to the project's backend, which serves that conversation.
+    const params = new URLSearchParams(location.search);
+    const linked = params.get(BACKEND_QUERY_PARAM);
+    if (linked) {
+      const moved = transferredBackendId(linked);
+      if (moved !== linked) {
+        params.set(BACKEND_QUERY_PARAM, moved);
+        navigate(
+          {
+            pathname: location.pathname,
+            search: `?${params}`,
+            hash: location.hash,
+          },
+          { replace: true },
+        );
+        return;
+      }
+    }
     const pinned = readBackendSelectionFromUrl(
       getRegisteredBackends(),
       location.search,
@@ -268,5 +321,12 @@ export function useFollowLinkBackend(): void {
     if (!pinned || pinned.backendId === getSnapshot().active.backend.id) return;
     if (setActive) setActive(pinned.backendId, pinned.orgId);
     else setActiveSelection(pinned);
-  }, [location.key, location.search, setActive]);
+  }, [
+    location.key,
+    location.search,
+    location.pathname,
+    location.hash,
+    navigate,
+    setActive,
+  ]);
 }

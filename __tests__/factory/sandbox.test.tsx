@@ -5,7 +5,9 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FactoryProject, FactoryRun } from "#/factory/api";
 import {
+  projectBackends,
   projectOfBackend,
+  transferredBackendId,
   useFollowLinkBackend,
   withSandboxBackend,
 } from "#/factory/project-context";
@@ -453,6 +455,91 @@ describe("sandboxes panel", () => {
     );
     expect(screen.getByTestId("sbx-paused").textContent).toMatch(/1$/);
     expect(screen.getByTestId("sbx-pool").textContent).toMatch(/1\/1$/);
+  });
+});
+
+describe("transfer to the gateway", () => {
+  const gw = (): Backend => ({
+    id: "factory-autoriz",
+    name: "A",
+    host: "https://f/factory-api/agents/autoriz",
+    apiKey: "",
+    kind: "local",
+  });
+  const sbx = (id: string): Backend => ({
+    id,
+    name: "S",
+    host: "s",
+    apiKey: "",
+    kind: "local",
+  });
+
+  it("drops a gateway project's sandbox backends, keeps the others", () => {
+    const next = projectBackends(
+      [
+        {
+          id: "factory-autoriz",
+          name: "A",
+          host: "https://f/agents/autoriz",
+          apiKey: "",
+          kind: "local",
+        },
+        sbx("sandbox-run-8.autoriz"),
+        sbx("sandbox-run-3.other"),
+      ],
+      [
+        project({
+          backend: {
+            id: "factory-autoriz",
+            path: "/factory-api/agents/autoriz",
+          },
+        }),
+      ],
+      "https://f",
+    );
+    expect(next.map((b) => b.id)).toEqual([
+      "sandbox-run-3.other",
+      "factory-autoriz",
+    ]);
+    expect(next[1].host).toBe("https://f/factory-api/agents/autoriz");
+    expect(next[1].connectionRevision).toBe(1);
+  });
+
+  it("maps a sandbox backend to its project's backend only behind the gateway", () => {
+    expect(transferredBackendId("sandbox-run-8.autoriz", [gw()])).toBe(
+      "factory-autoriz",
+    );
+    expect(
+      transferredBackendId("sandbox-run-8.autoriz", [
+        { ...gw(), host: "https://f/agents/autoriz" },
+      ]),
+    ).toBe("sandbox-run-8.autoriz");
+    expect(transferredBackendId("factory-autoriz", [gw()])).toBe(
+      "factory-autoriz",
+    );
+  });
+
+  it("rewrites an old sandbox link to the project's backend and activates it", async () => {
+    registered.list = [gw()];
+    registered.active = "factory-other";
+    function Follow() {
+      useFollowLinkBackend();
+      const loc = useLocation();
+      return <span data-testid="loc">{loc.pathname + loc.search}</span>;
+    }
+    render(
+      <MemoryRouter
+        initialEntries={["/conversations/c1?backend=sandbox-run-8.autoriz"]}
+      >
+        <Follow />
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("loc").textContent).toBe(
+        "/conversations/c1?backend=factory-autoriz",
+      ),
+    );
+    expect(registered.active).toBe("factory-autoriz");
   });
 });
 
