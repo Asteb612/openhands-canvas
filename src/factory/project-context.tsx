@@ -22,6 +22,9 @@ import {
   readBackendSelectionFromUrl,
 } from "#/api/backend-registry/url-selection";
 import type { Backend } from "#/api/backend-registry/types";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearCachedAgentServerInfo } from "#/api/agent-server-compatibility";
+import { QUERY_KEYS } from "#/hooks/query/query-keys";
 import { useProjects, type FactoryProject } from "./api";
 
 const PREFIX = "factory-";
@@ -201,20 +204,36 @@ function sameBackends(a: Backend[], b: Backend[]): boolean {
  */
 export function useSyncProjectBackends(): void {
   const { data: projects } = useProjects();
+  const queryClient = useQueryClient();
   React.useEffect(() => {
     if (!projects?.length || typeof window === "undefined") return;
     const current = getRegisteredBackends();
     const next = projectBackends(current, projects, window.location.origin);
-    if (!sameBackends(current, next)) setRegisteredBackends(next);
     const active = getSnapshot().active.backend.id;
+    const hostOf = (list: Backend[]) => list.find((b) => b.id === active)?.host;
+    let changed = hostOf(current) !== hostOf(next);
+    if (!sameBackends(current, next)) setRegisteredBackends(next);
     const moved = transferredBackendId(active, next);
     if (moved !== active && next.some((b) => b.id === moved)) {
       setActiveSelection({ backendId: moved });
+      changed = true;
     } else if (!next.some((b) => b.id === active)) {
       const first = projects.find((p) => p.status === "ok") ?? projects[0];
-      if (first) setActiveSelection({ backendId: first.backend.id });
+      if (first) {
+        setActiveSelection({ backendId: first.backend.id });
+        changed = true;
+      }
     }
-  }, [projects]);
+    // The first /server_info probe may have gone to the previous backend (a sandbox one
+    // that no longer exists, the project's old host) and left Canvas on its "Manage
+    // backends" recovery screen, which never probes again: probe the new one.
+    if (changed) {
+      clearCachedAgentServerInfo();
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.WEB_CLIENT_CONFIG,
+      });
+    }
+  }, [projects, queryClient]);
 }
 
 /**

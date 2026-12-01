@@ -9,6 +9,7 @@ import {
   projectOfBackend,
   transferredBackendId,
   useFollowLinkBackend,
+  useSyncProjectBackends,
   withSandboxBackend,
 } from "#/factory/project-context";
 import {
@@ -540,6 +541,57 @@ describe("transfer to the gateway", () => {
       ),
     );
     expect(registered.active).toBe("factory-autoriz");
+  });
+});
+
+describe("stale active backend", () => {
+  it("moves off a removed sandbox backend and probes the new one", async () => {
+    registered.list = [
+      {
+        id: "factory-autoriz",
+        name: "A",
+        host: `${window.location.origin}/agents/autoriz`,
+        apiKey: "",
+        kind: "local",
+      },
+      {
+        id: "sandbox-run-8.autoriz",
+        name: "S",
+        host: "s",
+        apiKey: "",
+        kind: "local",
+      },
+    ];
+    registered.active = "sandbox-run-8.autoriz";
+    handler = (url) =>
+      url.endsWith("/projects")
+        ? {
+            projects: [
+              project({
+                backend: {
+                  id: "factory-autoriz",
+                  path: "/factory-api/agents/autoriz",
+                },
+              }),
+            ],
+          }
+        : {};
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    function Sync() {
+      useSyncProjectBackends();
+      return null;
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <Sync />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(registered.active).toBe("factory-autoriz"));
+    expect(registered.list.map((b) => b.id)).toEqual(["factory-autoriz"]);
+    expect(invalidate).toHaveBeenCalled();
   });
 });
 
