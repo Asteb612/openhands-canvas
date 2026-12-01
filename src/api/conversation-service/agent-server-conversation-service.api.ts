@@ -547,6 +547,18 @@ export interface CreateConversationOptions {
   llmProfile?: string;
 }
 
+/** Truncated first message, matching the agent-server's fallback title. */
+export function fallbackConversationTitle(
+  message: string | undefined,
+  maxLength = 50,
+): string | null {
+  const title = message?.trim();
+  if (!title) return null;
+  return title.length > maxLength
+    ? `${title.slice(0, maxLength - 3)}...`
+    : title;
+}
+
 class AgentServerConversationService {
   static async answerAskUser(
     conversationId: string,
@@ -805,6 +817,18 @@ class AgentServerConversationService {
     });
     const localBackend = getEffectiveLocalBackend();
     if (!localBackend) throw new NoBackendAvailableError();
+
+    // ACP conversations start with autotitle off (see the adapter): title
+    // them from the first message, as the agent-server's own fallback would.
+    const acpTitle =
+      agentProfileKind === "acp"
+        ? fallbackConversationTitle(initialUserMsg)
+        : null;
+    if (acpTitle) {
+      void new ConversationClient(getAgentServerClientOptions())
+        .updateConversation(data.id, { title: acpTitle })
+        .catch(() => undefined);
+    }
 
     // A Docker conversation is recorded even without a workspace: hooks and
     // restarts read its workspace_mode.
