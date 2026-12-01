@@ -30,11 +30,6 @@ import { AddBackendModal } from "./add-backend-modal";
 import { BackendStatusDot } from "./backend-status-dot";
 import { ManageBackendsModal } from "./manage-backends-modal";
 import { cn } from "#/utils/utils";
-import {
-  isSandboxBackend,
-  projectBackendId,
-  projectOfBackend,
-} from "#/factory/project-context";
 import { formControlTransitionClassName } from "#/utils/form-control-classes";
 import {
   dropdownFooterActionClassName,
@@ -166,14 +161,8 @@ export function BackendSelector({
   const { backends, active, setActive } = useActiveBackendContext();
   const cloudOrgs = useAllCloudOrganizations();
   const currentUserIds = useCloudCurrentUserId();
-  // factory: a run's sandbox backend is an internal detail of its project (opened from
-  // the board): not listed, and shown as its project while active.
-  const listed = React.useMemo(
-    () => backends.filter((b) => !isSandboxBackend(b.id)),
-    [backends],
-  );
   // Probe each registered backend every 10s.
-  const healthByBackendId = useBackendsHealth(listed);
+  const healthByBackendId = useBackendsHealth(backends);
   const navigate = useNavigate();
   const settingsMatch = useMatch("/settings");
   const settingsSubrouteMatch = useMatch("/settings/*");
@@ -188,14 +177,14 @@ export function BackendSelector({
   const options = React.useMemo(
     () =>
       buildOptions(
-        listed,
+        backends,
         personalWorkspaceLabel,
         cloudOrgs,
         currentUserIds,
         healthByBackendId,
       ),
     [
-      listed,
+      backends,
       personalWorkspaceLabel,
       cloudOrgs,
       currentUserIds,
@@ -205,12 +194,7 @@ export function BackendSelector({
 
   const noBackendSelected = isNoBackend(active.backend);
   const noBackendLabel = t(I18nKey.BACKEND$NO_BACKEND_AVAILABLE);
-  const sandboxProject = isSandboxBackend(active.backend.id)
-    ? projectOfBackend(active.backend.id)
-    : null;
-  const activeValue = sandboxProject
-    ? makeOptionValue(projectBackendId(sandboxProject), null)
-    : makeOptionValue(active.backend.id, active.orgId);
+  const activeValue = makeOptionValue(active.backend.id, active.orgId);
   const activeOption = noBackendSelected
     ? undefined
     : options.find((o) => o.value === activeValue);

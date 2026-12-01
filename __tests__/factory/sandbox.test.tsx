@@ -10,7 +10,6 @@ import {
   transferredBackendId,
   useFollowLinkBackend,
   useSyncProjectBackends,
-  withSandboxBackend,
 } from "#/factory/project-context";
 import {
   archivedLines,
@@ -212,43 +211,6 @@ describe("run conversation", () => {
     );
   });
 
-  it("running sandbox: registers its backend (orchestrator proxy, no key) and opens the conversation there", async () => {
-    handler = (url) =>
-      url.endsWith("/runs/12/sandbox")
-        ? {
-            sandboxId: "sbx-1",
-            released: false,
-            releasedAt: null,
-            state: "ready",
-            leaseUntil: null,
-            conversationId: "c1",
-            archived: false,
-            backend: {
-              id: "sandbox-run-12.autoriz",
-              path: "/factory-api/sandbox-agents/12",
-            },
-          }
-        : {};
-    wrap(
-      <RunConversationLink
-        run={run({ sandbox: { id: "sbx-1", released: false } })}
-        testId="open"
-      />,
-    );
-    await userEvent.click(screen.getByTestId("open"));
-    expect(await screen.findByTestId("where")).toHaveTextContent(
-      "/conversations/c1?backend=sandbox-run-12.autoriz",
-    );
-    expect(registered.active).toBe("sandbox-run-12.autoriz");
-    expect(registered.list).toEqual([
-      expect.objectContaining({
-        id: "sandbox-run-12.autoriz",
-        host: `${window.location.origin}/factory-api/sandbox-agents/12`,
-        apiKey: "",
-      }),
-    ]);
-  });
-
   it("shared run opened while a sandbox backend is active: switches back to the project's backend first", async () => {
     handler = () => ({});
     registered.list = [
@@ -325,7 +287,7 @@ describe("run conversation", () => {
     expect(registered.active).toBe("sandbox-run-8.autoriz");
   });
 
-  it("project behind the gateway: a running sandbox's conversation opens on the project's backend", async () => {
+  it("running sandbox: its conversation opens on the project's backend (gateway)", async () => {
     registered.list = [
       {
         id: "factory-autoriz",
@@ -345,10 +307,6 @@ describe("run conversation", () => {
             leaseUntil: null,
             conversationId: "c1",
             archived: false,
-            backend: {
-              id: "sandbox-run-12.autoriz",
-              path: "/factory-api/sandbox-agents/12",
-            },
           }
         : {};
     wrap(
@@ -399,15 +357,6 @@ describe("run conversation", () => {
         };
       return {};
     };
-    registered.list = [
-      {
-        id: "sandbox-run-12.autoriz",
-        name: "x",
-        host: "h",
-        apiKey: "",
-        kind: "local",
-      },
-    ];
     wrap(
       <RunConversationLink
         run={run({ sandbox: { id: "sbx-1", released: true } })}
@@ -417,7 +366,6 @@ describe("run conversation", () => {
     await userEvent.click(screen.getByTestId("open"));
     expect(await screen.findByTestId("archive-dialog")).toBeInTheDocument();
     expect(await screen.findByText("Corrige le bug")).toBeInTheDocument();
-    expect(registered.list).toEqual([]);
   });
 });
 
@@ -459,7 +407,7 @@ describe("sandboxes panel", () => {
   });
 });
 
-describe("transfer to the gateway", () => {
+describe("legacy sandbox backends", () => {
   const gw = (): Backend => ({
     id: "factory-autoriz",
     name: "A",
@@ -475,7 +423,7 @@ describe("transfer to the gateway", () => {
     kind: "local",
   });
 
-  it("drops a gateway project's sandbox backends, keeps the others", () => {
+  it("drops the legacy sandbox backends", () => {
     const next = projectBackends(
       [
         {
@@ -498,23 +446,18 @@ describe("transfer to the gateway", () => {
       ],
       "https://f",
     );
-    expect(next.map((b) => b.id)).toEqual([
-      "sandbox-run-3.other",
-      "factory-autoriz",
-    ]);
-    expect(next[1].host).toBe("https://f/factory-api/agents/autoriz");
-    expect(next[1].connectionRevision).toBe(1);
+    expect(next.map((b) => b.id)).toEqual(["factory-autoriz"]);
+    expect(next[0].host).toBe("https://f/factory-api/agents/autoriz");
+    expect(next[0].connectionRevision).toBe(1);
   });
 
-  it("maps a sandbox backend to its project's backend only behind the gateway", () => {
+  it("maps a legacy sandbox backend to its project's backend when registered", () => {
     expect(transferredBackendId("sandbox-run-8.autoriz", [gw()])).toBe(
       "factory-autoriz",
     );
-    expect(
-      transferredBackendId("sandbox-run-8.autoriz", [
-        { ...gw(), host: "https://f/agents/autoriz" },
-      ]),
-    ).toBe("sandbox-run-8.autoriz");
+    expect(transferredBackendId("sandbox-run-8.other", [gw()])).toBe(
+      "sandbox-run-8.other",
+    );
     expect(transferredBackendId("factory-autoriz", [gw()])).toBe(
       "factory-autoriz",
     );
@@ -600,36 +543,6 @@ describe("helpers", () => {
     expect(projectOfBackend("sandbox-run-12.autoriz")).toBe("autoriz");
     expect(projectOfBackend("factory-autoriz")).toBe("autoriz");
     expect(projectOfBackend("sandbox-run-12")).toBeNull();
-  });
-
-  it("keeps at most five sandbox backends, the newest last", () => {
-    let list: Backend[] = [
-      {
-        id: "factory-autoriz",
-        name: "A",
-        host: "h",
-        apiKey: "",
-        kind: "local",
-      },
-    ];
-    for (let i = 1; i <= 7; i++)
-      list = withSandboxBackend(
-        list,
-        {
-          id: `sandbox-run-${i}.autoriz`,
-          path: `/factory-api/sandbox-agents/${i}`,
-        },
-        `run ${i}`,
-        "https://f",
-      );
-    expect(list.map((b) => b.id)).toEqual([
-      "factory-autoriz",
-      "sandbox-run-3.autoriz",
-      "sandbox-run-4.autoriz",
-      "sandbox-run-5.autoriz",
-      "sandbox-run-6.autoriz",
-      "sandbox-run-7.autoriz",
-    ]);
   });
 
   it("reads archived events as lines", () => {

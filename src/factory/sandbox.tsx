@@ -28,13 +28,7 @@ import {
   type FactoryRun,
 } from "./api";
 import { useFactoryLocale, useFactoryT } from "./i18n";
-import {
-  activateProjectBackend,
-  conversationPath,
-  dropSandboxBackend,
-  isGatewayProject,
-  openSandboxConversation,
-} from "./project-context";
+import { activateProjectBackend, conversationPath } from "./project-context";
 import {
   Button,
   Field,
@@ -161,8 +155,8 @@ export function SubscriptionTokenSection({
 }
 
 /**
- * "Conversation" of a run: the project's backend (runtime shared), the run's sandbox
- * while it runs, its archive once released.
+ * "Conversation" of a run: on the project's backend (the gateway reaches the shared
+ * Agent Server or the run's sandbox while it runs), its archive once released.
  */
 export function RunConversationLink({
   run,
@@ -195,20 +189,12 @@ export function RunConversationLink({
     try {
       const s = await fetchRunSandbox(run.id);
       if (s.released || !s.sandboxId) {
-        if (s.sandboxId) dropSandboxBackend(sandboxBackendIdOf(run));
         setArchive(true);
-      } else if (isGatewayProject(run.project) && run.conversationId) {
-        // The project's backend routes to the sandbox owning the conversation.
+      } else if (s.state === "ready" && run.conversationId) {
+        // The project's backend (the orchestrator's gateway) routes to the sandbox
+        // owning the conversation.
         activateProjectBackend(run.project);
         navigate(conversationPath(run.project, run.conversationId));
-      } else if (s.backend && run.conversationId) {
-        navigate(
-          openSandboxConversation(
-            s.backend,
-            `${run.project} · ${run.issue !== null ? `#${run.issue}` : run.title} (sandbox)`,
-            run.conversationId,
-          ),
-        );
       } else {
         displayErrorToast(
           s.state === "paused" ? t("sbxPausedConversation") : t("sbxStarting"),
@@ -243,9 +229,6 @@ export function RunConversationLink({
     </>
   );
 }
-
-const sandboxBackendIdOf = (run: FactoryRun) =>
-  `sandbox-run-${run.id}.${run.project}`;
 
 interface ArchivedLine {
   key: string;

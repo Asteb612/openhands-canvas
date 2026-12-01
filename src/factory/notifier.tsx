@@ -71,12 +71,9 @@ export function diffAlerts(
   for (const r of runs) {
     const before = previous.get(r.id);
     if (before === r.state) continue;
-    // A sandbox run's conversation is on its sandbox's backend (registered when opened
-    // from the board): the alert leads to the board, not to the project's backend.
-    const to =
-      r.conversationId && !r.sandbox
-        ? conversationPath(r.project, r.conversationId)
-        : `/factory/tickets?run=${r.id}`;
+    const to = r.conversationId
+      ? conversationPath(r.project, r.conversationId)
+      : `/factory/tickets?run=${r.id}`;
     const head = `[${r.project}] ${r.issue === null ? `⏱ ${r.workflowName ?? r.workflow}` : `#${r.issue}`}`;
     if (r.state === "HUMAN")
       out.push({
