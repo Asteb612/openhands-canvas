@@ -205,6 +205,28 @@ describe("buildStartConversationRequest", () => {
     expect(payload.title_llm_profile).toBe("Titles");
   });
 
+  it("turns server autotitle off for ACP profiles (no LLM key to title with)", () => {
+    const payload = buildStartConversationRequest({
+      ...PROFILE,
+      agentProfileKind: "acp",
+      settings: DEFAULT_SETTINGS,
+      titleLlmProfile: "Titles",
+    });
+
+    expect(payload.autotitle).toBe(false);
+    expect(payload).not.toHaveProperty("title_llm_profile");
+  });
+
+  it("keeps server autotitle for OpenHands profiles", () => {
+    const payload = buildStartConversationRequest({
+      ...PROFILE,
+      agentProfileKind: "openhands",
+      settings: DEFAULT_SETTINGS,
+    });
+
+    expect(payload.autotitle).toBe(true);
+  });
+
   it("sends no runtime options while Settings → Runtime is at its defaults", () => {
     const payload = buildStartConversationRequest({
       ...PROFILE,

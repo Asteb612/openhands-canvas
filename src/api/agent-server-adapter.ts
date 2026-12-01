@@ -1307,8 +1307,12 @@ export function buildStartConversationRequest(
       getConversationConfirmationPolicy(conversationSettings),
     max_iterations: resolveMaxIterations(conversationSettings.max_iterations),
     stuck_detection: true,
-    autotitle: true,
-    ...(options.titleLlmProfile
+    // An ACP agent has no LLM the agent-server can call: its `agent.llm` is a
+    // keyless placeholder, so server-side titling fails with a litellm
+    // "Missing Anthropic API Key" error event. The caller titles ACP
+    // conversations from the first message instead.
+    autotitle: options.agentProfileKind !== "acp",
+    ...(options.titleLlmProfile && options.agentProfileKind !== "acp"
       ? { title_llm_profile: options.titleLlmProfile }
       : {}),
     worktree:

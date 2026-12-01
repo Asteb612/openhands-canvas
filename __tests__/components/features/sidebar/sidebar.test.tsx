@@ -549,14 +549,13 @@ describe("Sidebar", () => {
     expect(sidebar.dataset.collapsed).toBe("false");
   });
 
-  it("shows the version tile above the backend selector when expanded", () => {
+  it("does not show the Agent Canvas update tile (factory: updates ship with the image)", () => {
     renderSidebar("/conversations");
 
-    const versionTile = screen.getByTestId("agent-canvas-version-tile");
-    const backendSelector = screen.getByTestId("backend-selector");
-    expect(versionTile.compareDocumentPosition(backendSelector)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    expect(screen.getByTestId("backend-selector")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("agent-canvas-version-tile"),
+    ).not.toBeInTheDocument();
   });
 
   it("hides the version tile when the sidebar is collapsed", () => {
