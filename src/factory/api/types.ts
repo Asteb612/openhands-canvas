@@ -387,8 +387,6 @@ export interface RunSandbox {
   leaseUntil: string | null;
   conversationId: string | null;
   archived: boolean;
-  /** Canvas backend of the sandbox's Agent Server while it runs (key added server-side). */
-  backend: { id: string; path: string } | null;
 }
 
 export interface SandboxArchive {

@@ -240,44 +240,6 @@ describe("BackendSelector", () => {
     expect(screen.getByText("Production")).toBeInTheDocument();
   });
 
-  it("factory: hides a run's sandbox backend and shows its project while it is active", async () => {
-    window.localStorage.setItem(
-      "openhands-backends",
-      JSON.stringify([
-        {
-          id: "factory-autoriz",
-          name: "Autoriz Construction",
-          host: "https://f/agents/autoriz",
-          apiKey: "",
-          kind: "local",
-        },
-        {
-          id: "sandbox-run-8.autoriz",
-          name: "autoriz · #991 (sandbox)",
-          host: "https://f/factory-api/sandbox-agents/8",
-          apiKey: "",
-          kind: "local",
-        },
-      ]),
-    );
-    window.localStorage.setItem(
-      ACTIVE_BACKEND_STORAGE_KEY,
-      JSON.stringify({ backendId: "sandbox-run-8.autoriz", orgId: null }),
-    );
-    __resetActiveStoreForTests();
-    renderWithProviders(<BackendSelector />);
-    const wrapper = await screen.findByTestId("backend-selector");
-    await waitFor(() =>
-      expect((wrapper.querySelector("input") as HTMLInputElement).value).toBe(
-        "Autoriz Construction",
-      ),
-    );
-    await openDropdown();
-    expect(
-      screen.queryByText("autoriz · #991 (sandbox)"),
-    ).not.toBeInTheDocument();
-  });
-
   it("expands a cloud backend into one row per org and records the org locally without calling cloud /switch", async () => {
     vi.mocked(getCloudOrganizations).mockResolvedValue({
       items: [
