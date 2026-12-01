@@ -19,6 +19,8 @@ export function previewTicketKey(run: {
 
 /** Preview URLs of the conversation's ticket (ticket) and of its project (all stacks). */
 export interface FactoryPreviewUrls {
+  /** The ticket's run (its stack: /runs/:id/stack). */
+  runId: number;
   /** The ticket's app: <project preview>/<ticket>/. */
   url: string;
   /** All stacks of the project. */
@@ -36,6 +38,7 @@ export function previewUrls(
   const index = projectBase.endsWith("/") ? projectBase : `${projectBase}/`;
   const key = previewTicketKey(run);
   return {
+    runId: run.id,
     url: `${index}${key}/`,
     index,
     sw: `${index}~sw.js`,

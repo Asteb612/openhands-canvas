@@ -109,6 +109,7 @@ export const factoryKeys = {
   token: (project: string) => ["factory", "token", project] as const,
   sandboxes: (project: string) => ["factory", "sandboxes", project] as const,
   runSandbox: (runId: number) => ["factory", "run-sandbox", runId] as const,
+  stack: (runId: number) => ["factory", "stack", runId] as const,
   archive: (runId: number, conversation: string | null) =>
     ["factory", "archive", runId, conversation] as const,
 };

@@ -7,6 +7,10 @@
  * from the frame's address, so any router works. The frame reports its address; it
  * is kept per ticket so a reload comes back to the same screen. Other ports of the
  * stack (mail catcher...) are one select away (<ticket>/~<port>/).
+ *
+ * The stack itself is started / stopped from here (stack-controls.tsx): while it does
+ * not run, an empty state with "Start" replaces the frame; the frame reloads once it
+ * runs. An orchestrator without the stack endpoint: the frame alone, as before.
  */
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -14,6 +18,7 @@ import { ExternalLink, RotateCw } from "lucide-react";
 import { cn } from "#/utils/utils";
 import { useFactoryT } from "./i18n";
 import type { FactoryPreviewUrls } from "./preview-panel";
+import { StackBar, StackEmptyState, useStackControl } from "./stack-controls";
 
 /** Same sandbox as the proxy's frame page: everything but navigating Canvas itself. */
 export const PREVIEW_SANDBOX =
@@ -83,6 +88,22 @@ export function FactoryPreviewFrame({
     previewSrc(preview.url, null, path),
   );
   const [nonce, setNonce] = React.useState(0);
+  const control = useStackControl(preview.runId);
+  const stackState = control.stack?.state;
+  // Shown once the stack runs; without the stack endpoint, always (as before).
+  const stackRuns = !control.supported || stackState === "running";
+  const waiting = control.supported && stackState === undefined;
+  const lastState = React.useRef(stackState);
+  React.useEffect(() => {
+    // It just started running: load the app afresh.
+    if (
+      stackState === "running" &&
+      lastState.current !== undefined &&
+      lastState.current !== "running"
+    )
+      setNonce((n) => n + 1);
+    lastState.current = stackState;
+  }, [stackState]);
   const { data: ports } = useQuery({
     queryKey: ["factory", "preview-ports", preview.ports],
     queryFn: async (): Promise<PreviewPorts> => {
@@ -206,7 +227,8 @@ export function FactoryPreviewFrame({
           <ExternalLink className="size-4" aria-hidden />
         </a>
       </form>
-      {ready ? (
+      {control.supported && <StackBar control={control} />}
+      {stackRuns && ready && (
         <iframe
           key={`${src}#${nonce}`}
           ref={frame}
@@ -219,9 +241,9 @@ export function FactoryPreviewFrame({
           onLoad={onLoad}
           data-testid="factory-preview-frame"
         />
-      ) : (
-        <div className="flex-1" />
       )}
+      {!stackRuns && !waiting && <StackEmptyState control={control} />}
+      {(waiting || (stackRuns && !ready)) && <div className="flex-1" />}
     </div>
   );
 }

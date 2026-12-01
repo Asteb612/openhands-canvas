@@ -706,7 +706,7 @@ const gib = (bytes: number) => `${(bytes / GI).toFixed(1)} Gio`;
 const CONTAINER_CHOICES = ["1Gi", "2Gi", "3Gi", "4Gi", "6Gi", "8Gi"];
 
 /** Docker resources of the agent pod: all containers' memory (capped live by the sidecar) and per-container limit. */
-function DockerSection({ project }: { project: FactoryProject }) {
+export function DockerSection({ project }: { project: FactoryProject }) {
   const t = useFactoryT();
   const { data, error, isLoading } = useProjectDocker(project.id);
   const set = useSetProjectDocker();
@@ -714,6 +714,7 @@ function DockerSection({ project }: { project: FactoryProject }) {
     sidecarMemory?: string | null;
     containerMemory?: string | null;
     stackSlots?: number | null;
+    stackIdleMinutes?: number | null;
   }) =>
     set.mutate(
       { projectId: project.id, ...v },
@@ -817,6 +818,14 @@ function DockerSection({ project }: { project: FactoryProject }) {
               </select>
             </Field>
           )}
+          {data.stackIdleMinutesDefault !== undefined && (
+            <StackIdleField
+              value={data.stackIdleMinutes ?? null}
+              fallback={data.stackIdleMinutesDefault}
+              disabled={set.isPending}
+              onSave={(v) => change({ stackIdleMinutes: v })}
+            />
+          )}
         </div>
         {live && (
           <div
@@ -847,6 +856,58 @@ function DockerSection({ project }: { project: FactoryProject }) {
     >
       {body}
     </Section>
+  );
+}
+
+/** Idle minutes before the orchestrator stops a ticket's stack: saved on blur / Enter; empty = default. */
+function StackIdleField({
+  value,
+  fallback,
+  disabled,
+  onSave,
+}: {
+  value: number | null;
+  fallback: number;
+  disabled: boolean;
+  onSave: (v: number | null) => void;
+}) {
+  const t = useFactoryT();
+  const [typed, setTyped] = React.useState(value === null ? "" : String(value));
+  React.useEffect(() => {
+    setTyped(value === null ? "" : String(value));
+  }, [value]);
+  const commit = () => {
+    const raw = typed.trim();
+    const next = raw === "" ? null : Math.round(Number(raw));
+    if (next !== null && !(next >= 0 && next <= 1440)) {
+      setTyped(value === null ? "" : String(value));
+      return;
+    }
+    if (next !== value) onSave(next);
+  };
+  return (
+    <Field label={t("stackIdleMinutes")} hint={t("stackIdleMinutesHint")}>
+      <input
+        type="number"
+        min={0}
+        max={1440}
+        step={1}
+        inputMode="numeric"
+        className={fieldClassName}
+        value={typed}
+        placeholder={t("memDefault", { value: String(fallback) })}
+        disabled={disabled}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          }
+        }}
+        data-testid="docker-stack-idle"
+      />
+    </Field>
   );
 }
 

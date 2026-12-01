@@ -4,12 +4,14 @@ import { previewTicketKey, previewUrls } from "#/factory/preview-panel";
 describe("preview URLs", () => {
   it("points at the ticket's stack, and the project index lists them all", () => {
     expect(previewUrls("/preview/autoriz/", { id: 3, issue: 792 })).toEqual({
+      runId: 3,
       url: "/preview/autoriz/792/",
       index: "/preview/autoriz/",
       sw: "/preview/autoriz/~sw.js",
       ports: "/preview/autoriz/~ports/792",
     });
     expect(previewUrls("/preview/autoriz", { id: 43, issue: null })).toEqual({
+      runId: 43,
       url: "/preview/autoriz/sched-43/",
       index: "/preview/autoriz/",
       sw: "/preview/autoriz/~sw.js",
