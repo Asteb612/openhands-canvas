@@ -35,6 +35,10 @@ The fork is the **command center** of the software factory: one Canvas for every
 - **Project** (`/factory/project`): pause, enabled/default workflows, board columns,
   notifications, versioned config (read-only).
 - **Conversation**: banner and Ticket tab (same decision panel), card badges (active project).
+- **Stack control** (`src/factory/stack-controls.tsx`): the Preview tab shows the ticket's dev
+  stack state (`GET /runs/:id/stack`, polled 5 s / 2 s while starting), start / stop / restart,
+  the planned automatic stop and the start log; an empty state replaces the frame while it does
+  not run. Idle time before the automatic stop: Project > Ressources Docker (`stackIdleMinutes`).
 - **Task type** on the home composer: plain chat or a workflow of the active project.
 - **Notifications**: browser notifications while a tab is open (`notifier.tsx`).
 - Building blocks: `src/factory/api/` (client + hooks per domain, quiet queries,

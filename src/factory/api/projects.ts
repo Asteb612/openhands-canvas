@@ -121,6 +121,7 @@ export function useSetProjectDocker() {
       sidecarMemory?: string | null;
       containerMemory?: string | null;
       stackSlots?: number | null;
+      stackIdleMinutes?: number | null;
     }) => {
       const { projectId, ...body } = v;
       return factoryFetch<{ ok: true; docker: ProjectDocker }>(

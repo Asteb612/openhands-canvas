@@ -150,6 +150,7 @@ export interface ProjectSettings {
     sidecarMemory?: string;
     containerMemory?: string;
     stackSlots?: number;
+    stackIdleMinutes?: number;
   };
 }
 
@@ -169,6 +170,9 @@ export interface ProjectDocker {
   /** Tickets whose stack may run at once (null = default); older orchestrators omit it. */
   stackSlots?: number | null;
   stackSlotsDefault?: number;
+  /** Idle minutes before the orchestrator stops a ticket's stack (null = default, 0 = never); older orchestrators omit it. */
+  stackIdleMinutes?: number | null;
+  stackIdleMinutesDefault?: number;
   live: {
     /** Applied cap (null = none), where it comes from, usage in bytes. */
     limit: string | null;
@@ -399,4 +403,23 @@ export interface SandboxArchive {
   };
   conversation?: string;
   events?: unknown;
+}
+
+/** State of a ticket's dev stack (GET /runs/:id/stack). */
+export type StackState =
+  "running" | "starting" | "stopped" | "absent" | "unavailable";
+
+export interface RunStack {
+  state: StackState;
+  /** Why it is unavailable or why it stopped / failed to start. */
+  reason?: string;
+  containers: { name: string; state: string }[];
+  /** ISO: since when it is in this state. */
+  since?: string;
+  startedBy?: "user" | "orchestrator" | "agent";
+  /** ISO: when the orchestrator will stop it if still idle (null = never). */
+  idleStopAt?: string | null;
+  preview?: string;
+  /** Last lines of the start log. */
+  log?: string;
 }
