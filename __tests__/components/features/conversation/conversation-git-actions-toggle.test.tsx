@@ -16,9 +16,9 @@ vi.mock("#/hooks/use-is-archived-conversation", () => ({
   useIsArchivedConversation: () => false,
 }));
 
-// factory: a ticket conversation maps push / PR to the factory skills (tested in __tests__/factory).
+// factory: a ticket conversation maps Create PR to the factory skill `/pr` (src/factory/git-actions.ts).
 const { factoryGit } = vi.hoisted(() => ({
-  factoryGit: { value: null as null | { push: string; createPr: string } },
+  factoryGit: { value: null as null | { createPr: string } },
 }));
 vi.mock("#/factory/git-actions", () => ({
   useFactoryGitActions: () => factoryGit.value,
@@ -42,22 +42,22 @@ describe("ConversationGitActionsToggle", () => {
   });
 
   // factory:
-  it("in a factory ticket conversation, push and PR send the factory skills; no pull or new branch", async () => {
-    factoryGit.value = { push: "/push", createPr: "/pr" };
+  it("in a factory ticket conversation, Create PR sends /pr; push, pull and new branch stay upstream's prompts", async () => {
+    factoryGit.value = { createPr: "/pr" };
     const user = userEvent.setup();
     render(<ConversationGitActionsToggle />);
 
     await user.click(screen.getByTestId("conversation-git-actions-toggle"));
     expect(
-      screen.queryByTestId("conversation-git-actions-pull"),
-    ).not.toBeInTheDocument();
+      await screen.findByTestId("conversation-git-actions-pull"),
+    ).toBeInTheDocument();
     expect(
-      screen.queryByTestId("conversation-git-actions-create-new-branch"),
-    ).not.toBeInTheDocument();
-    await user.click(
-      await screen.findByTestId("conversation-git-actions-push"),
-    );
-    expect(useConversationStore.getState().messageToSend?.text).toBe("/push");
+      screen.getByTestId("conversation-git-actions-create-new-branch"),
+    ).toBeInTheDocument();
+    await user.click(screen.getByTestId("conversation-git-actions-push"));
+    const push = useConversationStore.getState().messageToSend?.text;
+    expect(push).toContain("push");
+    expect(push).not.toBe("/push");
 
     await user.click(screen.getByTestId("conversation-git-actions-toggle"));
     await user.click(

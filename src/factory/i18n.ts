@@ -853,6 +853,83 @@ const BASE = {
   ],
   archiveEmpty: ["Conversation vide.", "Empty conversation."],
   archiveFrom: ["Archivée le {at}", "Archived on {at}"],
+  // git settings (identity and SSH key of the agent)
+  gitSection: ["Git", "Git"],
+  gitHint: [
+    "L'agent pousse lui-même avec git, en SSH, avec la clé et l'identité de ce projet. Il ne pousse que quand tu le lui demandes (les étapes git des workflows poussent comme avant).",
+    "The agent pushes by itself with git, over SSH, with this project's key and identity. It pushes only when you ask (workflow git steps push as before).",
+  ],
+  gitUnavailable: [
+    "Indisponible pour ce projet : son runtime ne peut pas garder de secret (pas de service de sandboxes), donc pas de clé SSH ni d'identité git à configurer ici.",
+    "Unavailable for this project: its runtime cannot hold secrets (no sandbox service), so there is no SSH key or git identity to set up here.",
+  ],
+  gitIdentity: ["Identité des commits", "Commit identity"],
+  gitUserName: ["user.name", "user.name"],
+  gitUserEmail: ["user.email", "user.email"],
+  gitIdentityDefault: [
+    "Vide : identité par défaut ({name} <{email}>).",
+    "Empty: default identity ({name} <{email}>).",
+  ],
+  gitIdentityReset: ["Réinitialiser", "Reset"],
+  gitIdentitySaved: ["Identité git enregistrée", "Git identity saved"],
+  gitIdentityResetDone: ["Identité git réinitialisée", "Git identity reset"],
+  gitKey: ["Clé SSH", "SSH key"],
+  gitKeyNone: [
+    "Aucune clé SSH : sans clé, l'agent ne peut pas pousser ses branches (ni ouvrir de PR sur une branche qu'il a poussée).",
+    "No SSH key: without one, the agent cannot push its branches (nor open a PR from a branch it pushed).",
+  ],
+  gitKeyGenerated: ["générée", "generated"],
+  gitKeyImported: ["importée", "imported"],
+  gitKeyMeta: ["{source} le {at} par {by}", "{source} on {at} by {by}"],
+  gitKeyFingerprint: ["Empreinte", "Fingerprint"],
+  gitPublicKey: ["Clé publique", "Public key"],
+  gitCopyPublicKey: ["Copier la clé publique", "Copy the public key"],
+  gitDeployKeyLink: [
+    "Ajouter comme deploy key sur GitHub",
+    "Add as a deploy key on GitHub",
+  ],
+  gitDeployKeyHint: [
+    "Colle la clé publique dans « Add deploy key » et coche « Allow write access », sinon l'agent ne pourra pas pousser.",
+    "Paste the public key in “Add deploy key” and tick “Allow write access”, otherwise the agent cannot push.",
+  ],
+  gitRemote: ["Remote", "Remote"],
+  gitGenerate: ["Générer une clé", "Generate a key"],
+  gitRegenerate: ["Régénérer", "Regenerate"],
+  gitImport: ["Importer une clé", "Import a key"],
+  gitImportPrivate: ["Importer une clé privée", "Import a private key"],
+  gitDelete: ["Supprimer", "Delete"],
+  gitImportLabel: ["Clé privée", "Private key"],
+  gitImportHint: [
+    "Clé OpenSSH ou PEM sans phrase de passe. Envoyée une fois au service de sandboxes, jamais réaffichée.",
+    "OpenSSH or PEM key without a passphrase. Sent once to the sandbox service, never shown again.",
+  ],
+  gitImportReplaces: [
+    "La clé importée remplace la clé actuelle.",
+    "The imported key replaces the current one.",
+  ],
+  gitImportPlaceholder: [
+    "-----BEGIN OPENSSH PRIVATE KEY-----",
+    "-----BEGIN OPENSSH PRIVATE KEY-----",
+  ],
+  gitImportSubmit: ["Importer", "Import"],
+  gitConfirmRegenerate: [
+    "Régénérer remplace la clé actuelle : l'ancienne deploy key ne fonctionnera plus, il faudra ajouter la nouvelle sur GitHub.",
+    "Regenerating replaces the current key: the old deploy key stops working, the new one must be added on GitHub.",
+  ],
+  gitConfirmDelete: [
+    "Supprimer la clé : l'agent ne pourra plus pousser. Pense aussi à retirer la deploy key sur GitHub.",
+    "Delete the key: the agent can no longer push. Also remove the deploy key on GitHub.",
+  ],
+  gitKeyGeneratedToast: [
+    "Clé générée : ajoute-la comme deploy key sur GitHub",
+    "Key generated: add it as a deploy key on GitHub",
+  ],
+  gitKeyImportedToast: ["Clé importée", "Key imported"],
+  gitKeyDeletedToast: ["Clé supprimée", "Key deleted"],
+  gitSecurityNote: [
+    "Sécurité : le dépôt n'a pas de protection de branche, une deploy key en écriture peut techniquement pousser sur la branche par défaut. La factory refuse les push hors des branches factory/* et les force-push, mais ce n'est qu'une défense en profondeur.",
+    "Security: the repository has no branch protection, a write deploy key can technically push to the default branch. The factory refuses pushes outside factory/* branches and force pushes, but that is defence in depth only.",
+  ],
 } as const;
 
 const S = { ...BASE, ...WORKFLOW_STRINGS } as const;

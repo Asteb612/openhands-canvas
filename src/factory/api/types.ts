@@ -423,3 +423,29 @@ export interface RunStack {
   /** Last lines of the start log. */
   log?: string;
 }
+
+/** SSH key of a project (public part and metadata only: the private key never comes back). */
+export interface ProjectSshKey {
+  publicKey: string;
+  /** "SHA256:…" */
+  fingerprint: string;
+  /** "ssh-ed25519", "ssh-rsa", … */
+  type: string;
+  source: "generated" | "imported";
+  by: string;
+  at: string;
+}
+
+/** Git settings of a project: the agent's identity and the SSH key it pushes with. */
+export interface ProjectGit {
+  /** null: the default identity. */
+  userName: string | null;
+  userEmail: string | null;
+  sshKey: ProjectSshKey | null;
+  /** "git@github.com:<owner>/<repo>.git" */
+  remote: string;
+  /** The repo's GitHub deploy keys page. */
+  deployKeysUrl: string;
+  /** false when the project's runtime cannot hold secrets (no sandbox service). */
+  available: boolean;
+}

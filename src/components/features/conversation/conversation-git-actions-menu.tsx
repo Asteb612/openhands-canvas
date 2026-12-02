@@ -20,7 +20,7 @@ import {
 } from "#/utils/utils";
 import { Provider } from "#/types/settings";
 import { AppearancePortal } from "#/components/shared/appearance-portal";
-// factory: push / PR through the orchestrator in a ticket conversation (src/factory/git-actions.ts).
+// factory: Create PR through the orchestrator in a ticket conversation (src/factory/git-actions.ts).
 import { useFactoryGitActions } from "#/factory/git-actions";
 
 const GIT_MENU_ITEM_CLASSNAME = "!w-auto whitespace-nowrap";
@@ -87,7 +87,7 @@ export function ConversationGitActionsMenu({
   };
 
   const handlePush = () => {
-    setMessageToSend(factory ? factory.push : getGitPushPrompt(gitProvider)); // factory:
+    setMessageToSend(getGitPushPrompt(gitProvider));
     onClose();
   };
 
@@ -126,19 +126,16 @@ export function ConversationGitActionsMenu({
             text={t(I18nKey.DIFF_VIEWER$COMMITS)}
           />
         </ContextMenuListItem>
-        {/* factory: no pull / new branch in a ticket conversation (the orchestrator's branch) */}
-        {!factory && (
-          <ContextMenuListItem
-            testId={`${testIdPrefix}-pull`}
-            onClick={handlePull}
-            className={GIT_MENU_ITEM_CLASSNAME}
-          >
-            <ToolsContextMenuIconText
-              icon={<ArrowDownIcon width={16} height={16} aria-hidden />}
-              text={t(I18nKey.COMMON$PULL)}
-            />
-          </ContextMenuListItem>
-        )}
+        <ContextMenuListItem
+          testId={`${testIdPrefix}-pull`}
+          onClick={handlePull}
+          className={GIT_MENU_ITEM_CLASSNAME}
+        >
+          <ToolsContextMenuIconText
+            icon={<ArrowDownIcon width={16} height={16} aria-hidden />}
+            text={t(I18nKey.COMMON$PULL)}
+          />
+        </ContextMenuListItem>
         <ContextMenuListItem
           testId={`${testIdPrefix}-push`}
           onClick={handlePush}
@@ -159,18 +156,16 @@ export function ConversationGitActionsMenu({
             text={t(I18nKey.COMMON$CREATE_PR)}
           />
         </ContextMenuListItem>
-        {!factory && (
-          <ContextMenuListItem
-            testId={`${testIdPrefix}-create-new-branch`}
-            onClick={handleCreateNewBranch}
-            className={GIT_MENU_ITEM_CLASSNAME}
-          >
-            <ToolsContextMenuIconText
-              icon={<CodeBranchIcon width={16} height={16} aria-hidden />}
-              text={t(I18nKey.COMMON$CREATE_NEW_BRANCH)}
-            />
-          </ContextMenuListItem>
-        )}
+        <ContextMenuListItem
+          testId={`${testIdPrefix}-create-new-branch`}
+          onClick={handleCreateNewBranch}
+          className={GIT_MENU_ITEM_CLASSNAME}
+        >
+          <ToolsContextMenuIconText
+            icon={<CodeBranchIcon width={16} height={16} aria-hidden />}
+            text={t(I18nKey.COMMON$CREATE_NEW_BRANCH)}
+          />
+        </ContextMenuListItem>
       </ContextMenu>
     </AppearancePortal>
   );

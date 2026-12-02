@@ -1,23 +1,19 @@
 /**
  * Factory fork: the conversation's "Git actions" menu in a factory ticket conversation.
  *
- * Upstream's actions prefill a prompt asking the agent to push or open a PR with its own
- * git credentials, which factory agents never have (the orchestrator alone holds the
- * GitHub token). In a ticket conversation they map to the factory skills instead:
- * `/push` (orchestrator `factory_push`) and `/pr` (orchestrator `factory_create_pr`, a
- * draft PR). The branch and its base are the orchestrator's (factory/<ticket>-…): no
- * "pull" or "new branch" there. Commit stays upstream's (the agent commits itself).
+ * The agent pushes natively (`git push` over SSH, with the project's key: project page,
+ * "Git" section), so commit, pull, push and new branch stay upstream's prompts. Only
+ * "Create PR" maps to the factory skill `/pr` (orchestrator `factory_create_pr`, a draft
+ * PR): the agent has no GitHub API token, the orchestrator alone holds it.
  */
 import { useOptionalConversationId } from "#/hooks/use-conversation-id";
 import { useConversationRun } from "./run-status";
 
 export interface FactoryGitActions {
-  push: string;
   createPr: string;
 }
 
 export const FACTORY_GIT_ACTIONS: FactoryGitActions = {
-  push: "/push",
   createPr: "/pr",
 };
 
