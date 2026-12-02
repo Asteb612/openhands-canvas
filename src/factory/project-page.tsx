@@ -1,7 +1,7 @@
 /**
  * The active project's settings: state and pause, its own workflows (enabled, default),
- * board columns, notifications, and its versioned configuration (read-only: the
- * project file lives in the infra repo).
+ * board columns, notifications, git (identity and SSH key of the agent), and its
+ * versioned configuration (read-only: the project file lives in the infra repo).
  */
 import React from "react";
 import { Link } from "react-router";
@@ -45,6 +45,7 @@ import {
 import { useSelectedProject } from "./project-context";
 import { RUN_STATES, stateLook } from "./states";
 import { SubscriptionTokenSection } from "./sandbox";
+import { GitSection } from "./git-section";
 import { defaultColumns } from "./tickets/columns";
 import {
   Button,
@@ -1046,6 +1047,7 @@ export default function FactoryProjectPage() {
             <NotificationsSection project={project} />
             <CommandsSection project={project} />
             {project.docker && <DockerSection project={project} />}
+            <GitSection project={project} />
             <ConfigSection project={project} />
           </>
         )}
