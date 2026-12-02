@@ -7,6 +7,9 @@ import { useConversationStore } from "#/stores/conversation-store";
 const navigateToTabMock = vi.fn();
 const closeDrawerMock = vi.fn();
 
+// factory: the git menu reads the factory run of the conversation (src/factory/git-actions.ts).
+vi.mock("#/factory/git-actions", () => ({ useFactoryGitActions: () => null }));
+
 vi.mock("#/hooks/use-conversation-overview-git-diff-stats", () => ({
   useConversationOverviewGitDiffStats: () => ({
     additions: 12,
