@@ -21,6 +21,7 @@ export const DEFAULT_FILE_DISCOVERY: WorkspaceFileDiscovery = {
     ".turbo",
     ".parcel-cache",
     "target",
+    ".pnpm-store",
   ],
   maxFiles: 2000,
   includeSymlinks: false,
@@ -71,10 +72,33 @@ export function buildWorkspaceFileListCommand(
   const types = options.includeSymlinks
     ? "\\( -type f -o \\( -type l -exec test -f {} \\; \\) \\)"
     : "-type f";
+  const find = `find . ${prune}${types} -print 2>/dev/null`;
+  if (options.maxFiles <= 0) return `${find} | sort`;
+  // Keep the shallowest paths when capping: a plain alphabetical `sort | head`
+  // lets one big directory (e.g. `repo/`) exhaust the cap before its later
+  // siblings (e.g. `specs/`) are ever listed. Prefix each path with its depth,
+  // sort by depth (ties fall back to the path), cap, then restore path order.
   // Fetch one extra path to distinguish truncation from an exact-size result.
-  const limit =
-    options.maxFiles > 0 ? ` | head -n ${options.maxFiles + 1}` : "";
-  return `find . ${prune}${types} -print 2>/dev/null | sort${limit}`;
+  return `${find} | awk -F/ '{ print NF "\t" $0 }' | sort -n | head -n ${options.maxFiles + 1} | cut -f 2- | sort`;
+}
+
+const pathDepth = (path: string) => path.split("/").length;
+
+/**
+ * Caps `paths` to `maxFiles` entries, keeping the shallowest ones so top-level
+ * files and directories stay visible in the tree when the cap is reached.
+ * The result keeps the input order.
+ */
+export function keepShallowestPaths(paths: string[], maxFiles: number) {
+  if (maxFiles <= 0 || paths.length <= maxFiles) return paths;
+  const kept = new Set(
+    paths
+      .map((path, index) => ({ path, index, depth: pathDepth(path) }))
+      .sort((a, b) => a.depth - b.depth || a.index - b.index)
+      .slice(0, maxFiles)
+      .map(({ path }) => path),
+  );
+  return paths.filter((path) => kept.has(path));
 }
 
 export function parseWorkspaceFileList(stdout: string, maxFiles: number) {
@@ -87,7 +111,7 @@ export function parseWorkspaceFileList(stdout: string, maxFiles: number) {
     ),
   );
   return {
-    paths: maxFiles > 0 ? paths.slice(0, maxFiles) : paths,
+    paths: keepShallowestPaths(paths, maxFiles),
     isTruncated: maxFiles > 0 && paths.length > maxFiles,
   };
 }
