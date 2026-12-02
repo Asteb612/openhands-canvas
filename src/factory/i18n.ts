@@ -299,6 +299,12 @@ const BASE = {
     "(tronqué : la suite est dans la conversation)",
     "(truncated: the rest is in the conversation)",
   ],
+  mockup: ["maquette", "mockup"],
+  mockupFrame: ["Maquette {path}", "Mockup {path}"],
+  fileTooLarge: [
+    "Trop volumineux pour être affiché ici (plus de 2 Mo) : voir le workspace du ticket.",
+    "Too large to show here (over 2 MB): see the ticket workspace.",
+  ],
   comment: [
     "Commentaire (transmis à l'agent avec la décision)",
     "Comment (sent to the agent with the decision)",

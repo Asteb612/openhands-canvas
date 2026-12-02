@@ -4,9 +4,8 @@
  * engine reads decisions). Approvals and rejections are confirmed in the Canvas modal.
  */
 import React from "react";
-import { FileText, X } from "lucide-react";
+import { FileCode, FileText, Image as ImageIcon, X } from "lucide-react";
 import { ModalBackdrop } from "#/components/shared/modals/modal-backdrop";
-import { MarkdownRenderer } from "#/components/features/markdown/markdown-renderer";
 import { displaySuccessToast } from "#/utils/custom-toast-handlers";
 import { cn } from "#/utils/utils";
 import {
@@ -17,6 +16,7 @@ import {
 } from "./api";
 import { useFactoryT } from "./i18n";
 import { Button, StateMessage, textareaClassName, useConfirm } from "./ui";
+import { isVisual, reviewKind, ReviewFileView } from "./review-file-view";
 
 type Outcome = ReviewData["node"]["outcomes"][number];
 
@@ -38,7 +38,10 @@ export function DecisionPanel({
 }: {
   runId: number;
   onDecided?: () => void;
-  /** Inside a conversation: open a review file in Canvas' file viewer instead. */
+  /**
+   * Inside a conversation: open a review file in Canvas' file viewer instead (mockups,
+   * HTML and images, are still shown here: the viewer would show their source).
+   */
   onOpenFile?: (path: string) => void;
 }) {
   const t = useFactoryT();
@@ -81,6 +84,8 @@ export function DecisionPanel({
   };
 
   const file = data.files[fileIdx];
+  const shownHere = (f: (typeof data.files)[number]) =>
+    !onOpenFile || isVisual(f);
   return (
     <div className="flex min-h-0 flex-col gap-3" data-testid="factory-decision">
       <div className="flex flex-col gap-0.5">
@@ -103,44 +108,47 @@ export function DecisionPanel({
             role="tablist"
             aria-label={t("approvedFiles")}
           >
-            {data.files.map((f, i) => (
-              <button
-                key={f.path}
-                type="button"
-                role="tab"
-                aria-selected={i === fileIdx}
-                onClick={() =>
-                  onOpenFile ? onOpenFile(f.path) : setFileIdx(i)
-                }
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-mono text-xs",
-                  i === fileIdx && !onOpenFile
-                    ? "bg-surface-raised text-content"
-                    : "text-muted hover:text-content",
-                )}
-              >
-                <FileText className="size-3" aria-hidden />
-                {f.path}
-              </button>
-            ))}
+            {data.files.map((f, i) => {
+              const kind = reviewKind(f);
+              const Icon =
+                kind === "image"
+                  ? ImageIcon
+                  : kind === "html"
+                    ? FileCode
+                    : FileText;
+              return (
+                <button
+                  key={f.path}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === fileIdx && shownHere(f)}
+                  onClick={() =>
+                    shownHere(f) ? setFileIdx(i) : onOpenFile?.(f.path)
+                  }
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-mono text-xs",
+                    i === fileIdx && shownHere(f)
+                      ? "bg-surface-raised text-content"
+                      : "text-muted hover:text-content",
+                  )}
+                >
+                  <Icon className="size-3" aria-hidden />
+                  {f.path}
+                  {f.mockup && (
+                    <span className="rounded bg-surface-raised px-1 font-sans text-3xs text-muted">
+                      {t("mockup")}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-          {!onOpenFile && (
+          {file && shownHere(file) && (
             <div
               className="min-h-40 overflow-y-auto rounded-lg border border-border bg-canvas-base p-3 text-sm"
               data-testid="review-file"
             >
-              {file?.content == null ? (
-                <p className="text-muted">{t("fileMissing")}</p>
-              ) : file.path.endsWith(".md") ? (
-                <MarkdownRenderer content={file.content} includeStandard />
-              ) : (
-                <pre className="whitespace-pre-wrap font-mono text-xs">
-                  {file.content}
-                </pre>
-              )}
-              {file?.truncated && (
-                <p className="mt-2 text-xs text-muted">{t("truncated")}</p>
-              )}
+              <ReviewFileView file={file} />
             </div>
           )}
         </>
