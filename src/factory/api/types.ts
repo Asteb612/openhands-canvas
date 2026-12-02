@@ -274,7 +274,23 @@ export interface ReviewData {
       requireComment: boolean;
     }[];
   };
-  files: { path: string; content: string | null; truncated: boolean }[];
+  files: ReviewFile[];
+}
+
+/**
+ * A file shown at a human node (GET /runs/:id/review): the node's files, then the UI
+ * mockups the agent left in specs/mockups/. `kind`, `encoding`, `mime` and `mockup` come
+ * from orchestrators that know mockups; older ones send path/content/truncated only.
+ */
+export interface ReviewFile {
+  path: string;
+  /** utf8 text, or base64 when `encoding` is "base64" (images); null: absent or too large. */
+  content: string | null;
+  truncated: boolean;
+  kind?: "markdown" | "html" | "image" | "text";
+  encoding?: "utf8" | "base64";
+  mime?: string;
+  mockup?: boolean;
 }
 
 export interface NodeStats {
