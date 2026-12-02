@@ -16,6 +16,7 @@ import {
   buildWindowsWorkspaceFileListCommand,
   buildWorkspaceFileListCommand,
   isWindowsWorkingDir,
+  keepShallowestPaths,
   parseWindowsWorkspaceFileList,
   parseWorkspaceFileList,
 } from "#/utils/workspace-file-discovery";
@@ -152,7 +153,7 @@ function useCloudWorkspaceFiles(enabled: boolean): WorkspaceFilesResult {
         absolutePath,
       );
       const normalized = files.map(normalizePath).filter(Boolean);
-      return Array.from(new Set(normalized)).slice(0, MAX_FILES);
+      return keepShallowestPaths(Array.from(new Set(normalized)), MAX_FILES);
     },
     enabled: enabled && runtimeIsReady && !!conversationId,
     retry: false,

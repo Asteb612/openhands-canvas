@@ -13,6 +13,7 @@ import {
   buildWindowsWorkspaceFileListCommand,
   buildWorkspaceFileListCommand,
   DEFAULT_FILE_DISCOVERY,
+  keepShallowestPaths,
   parseWindowsWorkspaceFileList,
   parseWorkspaceFileList,
 } from "#/utils/workspace-file-discovery";
@@ -84,6 +85,59 @@ describe("workspace file discovery", () => {
     });
     expect(exact).toEqual(unlimited);
   });
+
+  it("keeps root children visible when one large directory reaches the cap", () => {
+    // Mirrors a factory run: `repo/` sorts before `specs/` and alone holds
+    // more files than the cap, which used to hide `specs/` entirely.
+    for (let index = 0; index < 2001; index += 1) {
+      const dir = join(workspace, "repo", "packages", `pkg-${index % 50}`);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, `${index}.ts`), "fixture");
+    }
+    mkdirSync(join(workspace, "specs", "mockups"), { recursive: true });
+    writeFileSync(join(workspace, "specs", "spec.md"), "fixture");
+    writeFileSync(join(workspace, "specs", "plan.md"), "fixture");
+    writeFileSync(join(workspace, "specs", "mockups", "home.html"), "fixture");
+    writeFileSync(join(workspace, "zz-last.md"), "fixture");
+
+    const result = list();
+    expect(result.isTruncated).toBe(true);
+    expect(result.paths).toHaveLength(2000);
+    expect(result.paths).toEqual(
+      expect.arrayContaining([
+        "instructions.md",
+        "zz-last.md",
+        "bin/file.txt",
+        "specs/spec.md",
+        "specs/plan.md",
+        "specs/mockups/home.html",
+      ]),
+    );
+    expect(result.paths.some((path) => path.startsWith("repo/"))).toBe(true);
+  });
+});
+
+describe("keepShallowestPaths", () => {
+  it("drops the deepest paths first and preserves input order", () => {
+    const paths = [
+      "repo/a/b/1.ts",
+      "repo/a/2.ts",
+      "repo/3.ts",
+      "specs/spec.md",
+      "z.md",
+    ];
+    expect(keepShallowestPaths(paths, 3)).toEqual([
+      "repo/3.ts",
+      "specs/spec.md",
+      "z.md",
+    ]);
+  });
+
+  it("returns every path when unlimited or under the cap", () => {
+    const paths = ["a/b.ts", "c.ts"];
+    expect(keepShallowestPaths(paths, 0)).toEqual(paths);
+    expect(keepShallowestPaths(paths, 2)).toEqual(paths);
+  });
 });
 
 describe("Windows workspace discovery", () => {
@@ -134,6 +188,20 @@ describe("Windows workspace discovery", () => {
       paths: ["README.md", "src/index.ts"],
       isTruncated: false,
     });
+  });
+
+  it("keeps shallow paths when capping", () => {
+    const stdout = [
+      "repo\\a\\1.ts",
+      "repo\\a\\2.ts",
+      "repo\\a\\3.ts",
+      "specs\\spec.md",
+    ]
+      .map((name) => `C:\\proj\\${name}`)
+      .join("\n");
+    const result = parseWindowsWorkspaceFileList(stdout, "C:\\proj", options);
+    expect(result.paths).toContain("specs/spec.md");
+    expect(result.isTruncated).toBe(true);
   });
 
   it("caps the list and reports truncation", () => {
