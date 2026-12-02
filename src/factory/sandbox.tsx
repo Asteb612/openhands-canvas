@@ -156,7 +156,8 @@ export function SubscriptionTokenSection({
 
 /**
  * "Conversation" of a run: on the project's backend (the gateway reaches the shared
- * Agent Server or the run's sandbox while it runs), its archive once released.
+ * Agent Server or the run's sandbox while it runs, and serves a read-only copy while
+ * the sandbox sleeps), its archive once released.
  */
 export function RunConversationLink({
   run,
@@ -190,15 +191,14 @@ export function RunConversationLink({
       const s = await fetchRunSandbox(run.id);
       if (s.released || !s.sandboxId) {
         setArchive(true);
-      } else if (s.state === "ready" && run.conversationId) {
+      } else if (s.state !== "failed" && run.conversationId) {
         // The project's backend (the orchestrator's gateway) routes to the sandbox
-        // owning the conversation.
+        // owning the conversation; while it sleeps (paused, starting) the gateway shows
+        // its read-only copy, and a message wakes it.
         activateProjectBackend(run.project);
         navigate(conversationPath(run.project, run.conversationId));
       } else {
-        displayErrorToast(
-          s.state === "paused" ? t("sbxPausedConversation") : t("sbxStarting"),
-        );
+        displayErrorToast(t("sbxFailedConversation"));
       }
     } catch (e) {
       reportFactoryError(e);

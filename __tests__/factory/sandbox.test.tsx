@@ -323,6 +323,40 @@ describe("run conversation", () => {
     expect(registered.list.map((b) => b.id)).toEqual(["factory-autoriz"]);
   });
 
+  it("sleeping sandbox (paused while the run waits): its conversation opens anyway, read-only from the gateway", async () => {
+    registered.list = [
+      {
+        id: "factory-autoriz",
+        name: "A",
+        host: `${window.location.origin}/factory-api/agents/autoriz`,
+        apiKey: "",
+        kind: "local",
+      },
+    ];
+    handler = (url) =>
+      url.endsWith("/runs/12/sandbox")
+        ? {
+            sandboxId: "sbx-1",
+            released: false,
+            releasedAt: null,
+            state: "paused",
+            leaseUntil: null,
+            conversationId: "c1",
+            archived: false,
+          }
+        : {};
+    wrap(
+      <RunConversationLink
+        run={run({ sandbox: { id: "sbx-1", released: false } })}
+        testId="open"
+      />,
+    );
+    await userEvent.click(screen.getByTestId("open"));
+    expect(await screen.findByTestId("where")).toHaveTextContent(
+      "/conversations/c1?backend=factory-autoriz",
+    );
+  });
+
   it("released sandbox: the archived conversation, read-only", async () => {
     handler = (url) => {
       if (url.endsWith("/runs/12/sandbox"))
