@@ -840,13 +840,9 @@ const BASE = {
     "Service de sandboxes injoignable.",
     "Sandbox service unreachable.",
   ],
-  sbxPausedConversation: [
-    "La sandbox de ce run est en pause (le run attend) : la conversation s'ouvrira quand elle reprendra.",
-    "This run's sandbox is paused (the run is waiting): the conversation opens once it resumes.",
-  ],
-  sbxStarting: [
-    "La sandbox de ce run démarre : réessaie dans un instant.",
-    "This run's sandbox is starting: try again in a moment.",
+  sbxFailedConversation: [
+    "La sandbox de ce run est en échec : sa conversation n'est pas joignable.",
+    "This run's sandbox failed: its conversation cannot be reached.",
   ],
   archiveTitle: ["Conversation archivée", "Archived conversation"],
   archiveHint: [
