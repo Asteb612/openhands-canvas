@@ -37,6 +37,7 @@ export default [
     ),
     route("factory/project", "factory/project-page.tsx"),
     route("factory/memory", "factory/memory-page.tsx"),
+    route("factory/inbox", "factory/inbox/inbox-page.tsx"),
     // factory: old URLs
     route("tickets", "factory/legacy-redirect.tsx", {
       id: "factory-legacy-tickets",
