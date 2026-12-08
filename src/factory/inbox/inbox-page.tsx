@@ -110,6 +110,7 @@ export default function InboxPage() {
   const open = questions.data ?? [];
   const runById = new Map(mine.map((r) => [r.id, r]));
   const empty =
+    !questions.error &&
     !questions.isLoading &&
     !runs.isLoading &&
     !open.length &&
@@ -123,14 +124,20 @@ export default function InboxPage() {
         <StateMessage kind="empty">{t("chooseProject")}</StateMessage>
       ) : questions.isLoading || runs.isLoading ? (
         <StateMessage kind="loading" />
-      ) : questions.error || runs.error ? (
+      ) : runs.error ? (
         <StateMessage kind="error">
-          {((questions.error ?? runs.error) as Error).message}
+          {(runs.error as Error).message}
         </StateMessage>
       ) : empty ? (
         <StateMessage kind="empty">{t("inboxEmpty")}</StateMessage>
       ) : (
         <div className="flex flex-col gap-6">
+          {/* Questions unavailable (orchestrator without factory_ask): the rest still shows. */}
+          {questions.error && (
+            <StateMessage kind="error">
+              {(questions.error as Error).message}
+            </StateMessage>
+          )}
           {open.length > 0 && (
             <Section
               icon={<MessageCircleQuestion className="size-4" aria-hidden />}
