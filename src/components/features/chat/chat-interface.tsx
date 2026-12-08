@@ -1,5 +1,6 @@
 import { useSessionActivities } from "#/hooks/use-session-activities";
 import { FactoryDecisionForm } from "#/factory/decision-form"; // factory
+import { FactoryQuestionCards } from "#/factory/questions/question-card"; // factory
 import { useSessionActivityStore } from "#/stores/session-activity-store";
 import { ChatProgressContext } from "#/context/chat-progress-context";
 import {
@@ -910,6 +911,8 @@ export function ChatInterface({
             <GoalStatusBanner conversationId={conversationId} />
             {/* factory: the pending human decision of a ticket, as a form */}
             <FactoryDecisionForm />
+            {/* factory: the agent's open factory_ask questions */}
+            <FactoryQuestionCards />
           </div>
 
           <div className={CHAT_COMPOSER_CLASS_NAME}>

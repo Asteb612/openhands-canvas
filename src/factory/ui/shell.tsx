@@ -7,6 +7,7 @@ import React from "react";
 import {
   Brain,
   FolderCog,
+  Inbox,
   Kanban,
   LayoutDashboard,
   Workflow as WorkflowIcon,
@@ -61,6 +62,12 @@ export function FactoryShell({
           label: t("navDashboard"),
           Icon: LayoutDashboard,
           testId: "factory-nav-dashboard",
+        },
+        {
+          to: "/factory/inbox",
+          label: t("navInbox"),
+          Icon: Inbox,
+          testId: "factory-nav-inbox",
         },
         {
           to: "/factory/tickets",

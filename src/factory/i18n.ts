@@ -34,6 +34,32 @@ const BASE = {
   navWorkflows: ["Workflows", "Workflows"],
   navProject: ["Projet", "Project"],
   navMemory: ["Mémoire", "Memory"],
+  navInbox: ["À traiter", "Inbox"],
+  // inbox
+  inboxHint: [
+    "Ce qui attend ta réponse : questions des agents, décisions, runs en échec.",
+    "What waits on you: agents' questions, decisions, failed runs.",
+  ],
+  inboxEmpty: ["Rien à traiter.", "Nothing waiting."],
+  inboxQuestions: ["Questions des agents", "Agents' questions"],
+  inboxDecisions: ["Décisions attendues", "Decisions waiting"],
+  inboxFailed: ["En échec", "Failed"],
+  inboxDecide: ["Décider", "Decide"],
+  inboxResume: ["Reprendre", "Resume"],
+  inboxOpenConversation: ["Ouvrir la conversation", "Open the conversation"],
+  // questions (factory_ask)
+  questionTitle: [
+    "Question de l'agent (Q{id})",
+    "Question from the agent (Q{id})",
+  ],
+  questionMulti: ["plusieurs choix possibles", "several choices allowed"],
+  questionRecommended: ["Recommandé", "Recommended"],
+  questionOther: ["Autre réponse…", "Other answer…"],
+  questionSend: ["Répondre", "Answer"],
+  questionSent: [
+    "Réponse envoyée (Q{id}). L'agent la reçoit dans la conversation.",
+    "Answer sent (Q{id}). The agent gets it in the conversation.",
+  ],
   // memory (Claude-Mem of the project's agent)
   memHint: [
     "Ce que l'agent de {p} retient d'une session à l'autre (Claude-Mem) : observations, réglages, consommation.",

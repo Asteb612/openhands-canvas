@@ -104,10 +104,9 @@ export function useResume(run: FactoryRun) {
   const onChange = React.useCallback((c: Choice) => {
     choice.current = c;
   }, []);
-  const canResume =
-    (run.state === "FAILED" || run.state === "CANCELLED") &&
-    !!run.conversationId &&
-    !!run.branch;
+  // Since software-factory #27 a run resumes in place even without a branch or a
+  // conversation (it failed before its first step): a failed ticket is never recreated.
+  const canResume = run.state === "FAILED" || run.state === "CANCELLED";
   const open = () => {
     choice.current = { node: "", comment: "" };
     ask(
