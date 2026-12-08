@@ -35,6 +35,7 @@ const BASE = {
   navProject: ["Projet", "Project"],
   navMemory: ["Mémoire", "Memory"],
   navInbox: ["À traiter", "Inbox"],
+  ticketsFilters: ["Filtres", "Filters"],
   // inbox
   inboxHint: [
     "Ce qui attend ta réponse : questions des agents, décisions, runs en échec.",

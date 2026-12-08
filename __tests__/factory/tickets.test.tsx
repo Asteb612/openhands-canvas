@@ -449,6 +449,31 @@ describe("tickets page", () => {
     );
   });
 
+  it("mobile: filters, view and status fold under one button, remembered; a search in use shows a dot", async () => {
+    window.localStorage.removeItem("factory.tickets.filtersOpen");
+    try {
+      await renderPage();
+      const toggle = await screen.findByTestId("tickets-filters-toggle");
+      const block = screen.getByTestId("tickets-filters");
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(block).toHaveClass("hidden", "sm:flex"); // folded on mobile only
+      expect(
+        await within(block).findByTestId("factory-status-bar"),
+      ).toBeInTheDocument();
+      await userEvent.type(screen.getByTestId("tickets-search-mobile"), "9001");
+      expect(screen.getByTestId("tickets-filters-dot")).toBeInTheDocument();
+      await userEvent.click(toggle);
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(block).not.toHaveClass("hidden");
+      expect(window.localStorage.getItem("factory.tickets.filtersOpen")).toBe(
+        "1",
+      );
+      expect(screen.getByTestId("tickets-new")).toHaveAccessibleName(/ticket/i);
+    } finally {
+      window.localStorage.removeItem("factory.tickets.filtersOpen");
+    }
+  });
+
   it("a scheduled run has no issue: named after its workflow, no issue link", async () => {
     await renderPage();
     const card = await screen.findByTestId("ticket-card-7");
