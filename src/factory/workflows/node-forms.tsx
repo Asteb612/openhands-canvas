@@ -323,6 +323,7 @@ function WaitForm({ c, set, ro }: FormProps) {
           options={[
             ["pr_merged", t("wfWaitPrMerged")],
             ["ci", t("wfWaitCi")],
+            ["questions", t("wfWaitQuestions")],
             ["duration", t("wfWaitDuration")],
           ]}
           onChange={(f) =>
