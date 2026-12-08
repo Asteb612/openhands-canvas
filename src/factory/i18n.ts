@@ -492,12 +492,30 @@ const BASE = {
   remove: ["Supprimer {name}", "Remove {name}"],
   notificationsSection: ["Notifications", "Notifications"],
   notificationsHint: [
-    "Navigateur : tant qu'un onglet Canvas est ouvert (tous projets). Push ntfy : même onglet fermé, envoyé par l'orchestrateur.",
-    "Browser: while a Canvas tab is open (all projects). ntfy push: even with the tab closed, sent by the orchestrator.",
+    "Push sur cet appareil : même Canvas fermé (Web Push, envoyé par l'orchestrateur). Navigateur : tant qu'un onglet Canvas est ouvert. Les évènements cochés ci-dessous s'appliquent au push (Web Push et ntfy).",
+    "Push on this device: even with Canvas closed (Web Push, sent by the orchestrator). Browser: while a Canvas tab is open. The events checked below apply to push (Web Push and ntfy).",
   ],
   browserThisDevice: [
     "Notifications du navigateur (cet appareil)",
     "Browser notifications (this device)",
+  ],
+  webPushThisDevice: [
+    "Push sur cet appareil (même Canvas fermé)",
+    "Push on this device (even with Canvas closed)",
+  ],
+  webPushTest: ["Tester", "Test"],
+  webPushTestSent: ["Notification de test envoyée.", "Test notification sent."],
+  webPushTestFailed: [
+    "La notification de test n'est pas partie.",
+    "The test notification was not sent.",
+  ],
+  webPushInstall: [
+    "Sur iPhone/iPad : ajoute Canvas à l'écran d'accueil (Partager › Sur l'écran d'accueil), puis active le push depuis l'app.",
+    "On iPhone/iPad: add Canvas to the home screen (Share › Add to Home Screen), then turn push on from the app.",
+  ],
+  webPushOff: [
+    "Web Push non configuré sur l'orchestrateur (clés VAPID absentes).",
+    "Web Push not configured on the orchestrator (no VAPID keys).",
   ],
   pushEvents: ["Évènements envoyés en push", "Events pushed"],
   pushTopic: ["Topic du projet : {env}", "Project topic: {env}"],

@@ -42,6 +42,15 @@ import {
   notificationsSupported,
   useNotifyPref,
 } from "./notifier";
+import { usePushInfo } from "./api/push";
+import {
+  currentPushSubscription,
+  disableWebPush,
+  enableWebPush,
+  needsInstallForPush,
+  testWebPush,
+  webPushSupported,
+} from "./web-push";
 import { useSelectedProject } from "./project-context";
 import { RUN_STATES, stateLook } from "./states";
 import { SubscriptionTokenSection } from "./sandbox";
@@ -592,6 +601,7 @@ function NotificationsSection({ project }: { project: FactoryProject }) {
       description={t("notificationsHint")}
       testId="project-notifications"
     >
+      <WebPushSwitch />
       {notificationsSupported() && (
         <Switch
           testId="browser-notify"
@@ -633,6 +643,76 @@ function NotificationsSection({ project }: { project: FactoryProject }) {
         </div>
       </div>
     </Section>
+  );
+}
+
+/** Web Push on this device: subscribed with the orchestrator's key, a test button. */
+function WebPushSwitch() {
+  const t = useFactoryT();
+  const { data: info } = usePushInfo();
+  const [on, setOn] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [note, setNote] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    void currentPushSubscription().then((s) => live && setOn(!!s));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!info) return null;
+  if (!info.enabled || !info.publicKey)
+    return (
+      <span className="text-sm text-muted" data-testid="web-push-off">
+        {t("webPushOff")}
+      </span>
+    );
+  if (!webPushSupported())
+    return needsInstallForPush() ? (
+      <span className="text-sm text-muted" data-testid="web-push-install">
+        {t("webPushInstall")}
+      </span>
+    ) : null;
+  const key = info.publicKey;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Switch
+        testId="web-push"
+        isToggled={on}
+        onToggle={async (next) => {
+          setBusy(true);
+          setNote(null);
+          try {
+            if (!next) {
+              await disableWebPush();
+              setOn(false);
+            } else if (await enableWebPush(key)) setOn(true);
+            else reportFactoryError(t("notifyDenied"));
+          } catch (e) {
+            reportFactoryError(e);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {t("webPushThisDevice")}
+      </Switch>
+      {on && (
+        <Button
+          type="button"
+          variant="secondary"
+          testId="web-push-test"
+          isDisabled={busy}
+          onClick={async () => {
+            const ok = await testWebPush().catch(() => false);
+            setNote(t(ok ? "webPushTestSent" : "webPushTestFailed"));
+          }}
+        >
+          {t("webPushTest")}
+        </Button>
+      )}
+      {note && <span className="text-sm text-muted">{note}</span>}
+    </div>
   );
 }
 
