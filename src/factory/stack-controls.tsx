@@ -233,9 +233,15 @@ export function StackEmptyState({ control }: { control: StackControl }) {
       data-testid="factory-stack-empty"
     >
       <p className="max-w-md text-sm text-muted">{t(EMPTY[stack.state])}</p>
-      {stack.state === "unavailable" && stack.reason && (
-        <p className="max-w-md text-xs text-muted">{stack.reason}</p>
-      )}
+      {(stack.state === "unavailable" || stack.state === "stopped") &&
+        stack.reason && (
+          <p
+            className="max-w-md text-xs text-muted"
+            data-testid="factory-stack-empty-reason"
+          >
+            {stack.reason}
+          </p>
+        )}
       {canStart(stack.state) && (
         <Button
           type="button"

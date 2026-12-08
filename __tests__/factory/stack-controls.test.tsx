@@ -119,6 +119,22 @@ describe("stack controls in the Preview tab", () => {
     }
   });
 
+  it("stopped because the sandbox sleeps: the reason under the Start button", async () => {
+    handler = (url) =>
+      url === STACK
+        ? stack({
+            state: "stopped",
+            containers: [],
+            reason: "sandbox en veille : « Démarrer » la réveille",
+          })
+        : {};
+    wrap(<FactoryPreviewFrame preview={preview} />);
+    expect(
+      await screen.findByTestId("factory-stack-empty-reason"),
+    ).toHaveTextContent("sandbox en veille");
+    expect(screen.getByTestId("factory-stack-empty-start")).toBeEnabled();
+  });
+
   it("polls faster while starting", () => {
     expect(stackPollInterval("starting")).toBe(2_000);
     expect(stackPollInterval("running")).toBe(5_000);
