@@ -40,6 +40,7 @@ import {
   getActiveBackend,
   setActiveSelection,
   setRegisteredBackends,
+  NO_BACKEND,
 } from "#/api/backend-registry/active-store";
 import * as cloudOrganizationService from "#/api/cloud/organization-service.api";
 import { ActiveBackendProvider } from "#/contexts/active-backend-context";
@@ -57,7 +58,6 @@ import {
 
 import { makeDefaultLocalBackend } from "#/api/backend-registry/default-backend";
 import { experimentalFeaturesQueryKey } from "#/hooks/query/use-experimental-features";
-import { NO_BACKEND } from "#/api/backend-registry/active-store";
 import { SERVER_CONNECTION_ERROR_MESSAGE } from "#/constants/server-connection-error";
 import { I18nKey } from "#/i18n/declaration";
 import EventService from "#/api/event-service/event-service.api";
@@ -117,6 +117,13 @@ vi.mock("#/hooks/use-agent-state", () => ({
 
 const trackInitialQuerySubmittedMock = vi.fn();
 const trackUserMessageSentMock = vi.fn();
+vi.mock("#/factory/decision-form", () => ({
+  FactoryDecisionForm: () => <div data-testid="factory-decision-form" />,
+}));
+vi.mock("#/factory/questions/question-card", () => ({
+  FactoryQuestionCards: () => <div data-testid="factory-question-cards" />,
+}));
+
 vi.mock("#/hooks/use-tracking", () => ({
   useTracking: () => ({
     trackInitialQuerySubmitted: trackInitialQuerySubmittedMock,
@@ -2349,5 +2356,28 @@ describe("ChatInterface - Budget limit error", () => {
     expect(
       screen.getByTestId("error-message-banner-content"),
     ).toHaveTextContent("Contact #it-help");
+  });
+});
+
+describe("ChatInterface - factory decision and questions", () => {
+  it("shows them when nothing runs, hides them while the agent works", () => {
+    vi.mocked(useAgentState).mockReturnValue({
+      curAgentState: AgentState.AWAITING_USER_INPUT,
+    });
+    const { unmount } = renderChatInterfaceWithRouter();
+    expect(screen.getByTestId("factory-decision-form")).toBeInTheDocument();
+    expect(screen.getByTestId("factory-question-cards")).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(useAgentState).mockReturnValue({
+      curAgentState: AgentState.RUNNING,
+    });
+    renderChatInterfaceWithRouter();
+    expect(
+      screen.queryByTestId("factory-decision-form"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("factory-question-cards"),
+    ).not.toBeInTheDocument();
   });
 });
