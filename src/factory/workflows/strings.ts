@@ -329,6 +329,10 @@ export const WORKFLOW_STRINGS = {
     "the PR merge (by a human)",
   ],
   wfWaitCi: ["le résultat de la CI", "the CI result"],
+  wfWaitQuestions: [
+    "les réponses aux questions de l'agent",
+    "the answers to the agent's questions",
+  ],
   wfWaitDuration: ["une durée", "a duration"],
   wfWaitMinutes: ["Minutes", "Minutes"],
   wfNoteText: ["Message", "Message"],
