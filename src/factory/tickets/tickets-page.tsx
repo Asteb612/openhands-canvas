@@ -5,7 +5,7 @@
  */
 import React from "react";
 import { Link, useSearchParams } from "react-router";
-import { Plus, Play } from "lucide-react";
+import { ChevronDown, Play, Plus, SlidersHorizontal } from "lucide-react";
 import { cn } from "#/utils/utils";
 import { displaySuccessToast } from "#/utils/custom-toast-handlers";
 import {
@@ -20,6 +20,7 @@ import {
   useRuns,
   useStartRun,
   type FactoryRun,
+  useFactoryStatus,
 } from "../api";
 import { DecisionModal } from "../decision-panel";
 import { isScheduledRun, useRunSubject } from "../describe";
@@ -420,6 +421,29 @@ function StartOnIssueForm({ onDone }: { onDone: () => void }) {
   );
 }
 
+const FILTERS_OPEN_KEY = "factory.tickets.filtersOpen";
+
+/** Mobile: filters, view and status folded under one button (remembered); desktop: always shown. */
+function useFiltersOpen(): [boolean, () => void] {
+  const [open, setOpen] = React.useState(() => {
+    try {
+      return localStorage.getItem(FILTERS_OPEN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggle = () =>
+    setOpen((v) => {
+      try {
+        localStorage.setItem(FILTERS_OPEN_KEY, v ? "0" : "1");
+      } catch {
+        // private mode: not remembered
+      }
+      return !v;
+    });
+  return [open, toggle];
+}
+
 export default function TicketsPage() {
   const t = useFactoryT();
   const [params, setParams] = useSearchParams();
@@ -433,6 +457,14 @@ export default function TicketsPage() {
   const [text, setText] = React.useState("");
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({});
   const [form, setForm] = React.useState<"new" | "start" | null>(null);
+  const [filtersOpen, toggleFilters] = useFiltersOpen();
+  const { data: status } = useFactoryStatus();
+  // Folded on mobile, a paused factory or a subscription at its quota still shows (dot).
+  const statusWarning =
+    !!status &&
+    (status.control.paused ||
+      status.subscriptions.some((s) => s.suspendedUntil));
+  const filtering = !!text || !!workflow || allProjects;
   const [view, setView] = React.useState<ViewMode>(() =>
     readStoredAutomationViewMode(),
   );
@@ -476,12 +508,14 @@ export default function TicketsPage() {
   return (
     <FactoryShell fullWidth>
       <div
-        className="flex min-h-0 flex-1 flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-2 sm:gap-4"
         data-testid="factory-tickets-page"
       >
         <PageHeading
           title={t("ticketsTitle")}
-          description={t("ticketsHint")}
+          description={
+            <span className="hidden sm:inline">{t("ticketsHint")}</span>
+          }
           badge={
             <Pill
               tone={needMe ? "warning" : "neutral"}
@@ -497,72 +531,116 @@ export default function TicketsPage() {
                 variant="secondary"
                 onClick={() => setForm((f) => (f === "start" ? null : "start"))}
                 testId="tickets-start"
+                ariaLabel={t("startOnIssue")}
                 startContent={<Play className="size-4" aria-hidden />}
               >
-                {t("startOnIssue")}
+                <span className="hidden sm:inline">{t("startOnIssue")}</span>
               </Button>
               <Button
                 type="button"
                 variant="primary"
                 onClick={() => setForm((f) => (f === "new" ? null : "new"))}
                 testId="tickets-new"
+                ariaLabel={t("newTicket")}
                 startContent={<Plus className="size-4" aria-hidden />}
               >
-                {t("newTicket")}
+                <span className="hidden sm:inline">{t("newTicket")}</span>
               </Button>
             </>
           }
         />
-        <div className="flex flex-wrap items-center gap-2">
-          {projectId && (
-            <select
-              className={cn(
-                selectClassName,
-                "min-w-0 flex-1 sm:w-auto sm:flex-none",
-              )}
-              value={allProjects ? "all" : "project"}
-              onChange={(e) =>
-                setParam("scope", e.target.value === "all" ? "all" : null)
-              }
-              data-testid="tickets-scope"
-            >
-              <option value="project">{project?.name ?? projectId}</option>
-              <option value="all">{t("allProjects")}</option>
-            </select>
-          )}
+        <div className="flex items-center gap-2 sm:hidden">
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={t("search")}
-            className={cn(
-              fieldClassName,
-              "order-first w-full sm:order-none sm:w-56",
-            )}
-            data-testid="tickets-search"
+            className={cn(fieldClassName, "min-w-0 flex-1")}
+            data-testid="tickets-search-mobile"
           />
-          {workflows.length > 1 && (
-            <select
-              value={workflow}
-              onChange={(e) => setWorkflow(e.target.value)}
+          <button
+            type="button"
+            onClick={toggleFilters}
+            aria-expanded={filtersOpen}
+            aria-controls="tickets-filters"
+            className="relative inline-flex shrink-0 items-center gap-1 rounded-lg border border-control px-3 py-2 text-sm text-content hover:bg-interactive-hover"
+            data-testid="tickets-filters-toggle"
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+            {t("ticketsFilters")}
+            <ChevronDown
               className={cn(
-                selectClassName,
-                "min-w-0 flex-1 sm:w-auto sm:flex-none",
+                "size-4 transition-transform",
+                filtersOpen && "rotate-180",
               )}
-              data-testid="tickets-workflow-filter"
-            >
-              <option value="">{t("allWorkflows")}</option>
-              {workflows.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          )}
-          <span className="ml-auto">
-            <ViewToggle view={view} onChange={changeView} />
-          </span>
+              aria-hidden
+            />
+            {!filtersOpen && (statusWarning || filtering) && (
+              <span
+                className={cn(
+                  "absolute -top-1 -right-1 size-2.5 rounded-full",
+                  statusWarning ? "bg-warning" : "bg-primary",
+                )}
+                data-testid="tickets-filters-dot"
+              />
+            )}
+          </button>
         </div>
-        <FactoryStatusBar />
+        <div
+          id="tickets-filters"
+          className={cn(
+            "flex-col gap-2 sm:flex sm:gap-4",
+            filtersOpen ? "flex" : "hidden",
+          )}
+          data-testid="tickets-filters"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            {projectId && (
+              <select
+                className={cn(
+                  selectClassName,
+                  "min-w-0 flex-1 sm:w-auto sm:flex-none",
+                )}
+                value={allProjects ? "all" : "project"}
+                onChange={(e) =>
+                  setParam("scope", e.target.value === "all" ? "all" : null)
+                }
+                data-testid="tickets-scope"
+              >
+                <option value="project">{project?.name ?? projectId}</option>
+                <option value="all">{t("allProjects")}</option>
+              </select>
+            )}
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t("search")}
+              className={cn(fieldClassName, "hidden sm:block sm:w-56")}
+              data-testid="tickets-search"
+            />
+            {workflows.length > 1 && (
+              <select
+                value={workflow}
+                onChange={(e) => setWorkflow(e.target.value)}
+                className={cn(
+                  selectClassName,
+                  "min-w-0 flex-1 sm:w-auto sm:flex-none",
+                )}
+                data-testid="tickets-workflow-filter"
+              >
+                <option value="">{t("allWorkflows")}</option>
+                {workflows.map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <span className="ml-auto">
+              <ViewToggle view={view} onChange={changeView} />
+            </span>
+          </div>
+          <FactoryStatusBar />
+        </div>
         {!projectId && projects.length > 0 && (
           <Notice tone="info" testId="tickets-no-project">
             {t("notProjectBackend")}
@@ -575,7 +653,7 @@ export default function TicketsPage() {
         )}
         {form === "start" && <StartOnIssueForm onDone={() => setForm(null)} />}
         {!allProjects && customColumns?.length ? (
-          <p className="text-sm text-muted">
+          <p className="hidden text-sm text-muted sm:block">
             {t("projectColumns")} ·{" "}
             <Link to="/factory/project" className={textActionClassName}>
               {t("configure")}
