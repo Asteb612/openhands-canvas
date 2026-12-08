@@ -909,10 +909,17 @@ export function ChatInterface({
             {/* Goal-loop status sits at the end of the message flow — above the
               composer and its typing indicator — so progress stays in view. */}
             <GoalStatusBanner conversationId={conversationId} />
-            {/* factory: the pending human decision of a ticket, as a form */}
-            <FactoryDecisionForm />
-            {/* factory: the agent's open factory_ask questions */}
-            <FactoryQuestionCards />
+            {/* factory: the pending human decision of a ticket and the agent's open
+              factory_ask questions; hidden while the conversation moves on (agent
+              turn, message being sent): they only matter when nothing runs. */}
+            {!(
+              curAgentState === AgentState.RUNNING || hasPendingUserMessages
+            ) && (
+              <>
+                <FactoryDecisionForm />
+                <FactoryQuestionCards />
+              </>
+            )}
           </div>
 
           <div className={CHAT_COMPOSER_CLASS_NAME}>
