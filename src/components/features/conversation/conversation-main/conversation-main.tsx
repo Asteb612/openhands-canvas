@@ -151,10 +151,12 @@ export function ConversationMain({ children }: { children?: ReactNode } = {}) {
 
   const { leftWidth, rightWidth, isDragging, containerRef, handleMouseDown } =
     useResizablePanels({
-      defaultLeftWidth: 50,
+      // factory: the conversation gets 60 % by default next to the right panel (was 50 %);
+      // new storage key so the wider default applies once (still resizable).
+      defaultLeftWidth: 60,
       minLeftWidth: 30,
       maxLeftWidth: 80,
-      storageKey: "desktop-layout-panel-width",
+      storageKey: "desktop-layout-panel-width-v2",
     });
 
   useEffect(() => {

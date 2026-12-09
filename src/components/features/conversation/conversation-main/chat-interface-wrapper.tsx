@@ -21,8 +21,10 @@ interface ChatInterfaceWrapperProps {
   composerPlaceholder?: string;
 }
 
+// factory: a wider thread on desktop (was max-w-200, 50rem): long agent answers, diffs
+// and the factory's decision and question cards were squeezed in a narrow column.
 const THREAD_CLASSNAME =
-  "w-full min-w-0 max-w-200 h-full flex flex-col min-h-0";
+  "w-full min-w-0 max-w-300 h-full flex flex-col min-h-0";
 
 export function ChatInterfaceWrapper({
   isRightPanelShown: _isRightPanelShown,
