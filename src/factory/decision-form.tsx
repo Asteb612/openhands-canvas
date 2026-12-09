@@ -11,7 +11,8 @@ import { useSelectConversationTab } from "#/hooks/use-select-conversation-tab";
 import { MarkdownRenderer } from "#/components/features/markdown/markdown-renderer";
 import { formControlMultilineFieldClassName } from "#/utils/form-control-classes";
 import { cn } from "#/utils/utils";
-import { reportFactoryError, useDecide } from "./api";
+import { reportFactoryError, useDecide, useReview } from "./api";
+import { ReviewTriage } from "./review-triage";
 import { needsConfirmation } from "./decision-panel";
 import { useFactoryT } from "./i18n";
 import { useConversationRun } from "./run-status";
@@ -200,6 +201,10 @@ export function FactoryDecisionForm() {
     label: string;
   } | null>(null);
   const review = ticket?.state === "HUMAN" ? ticket.review : null;
+  // A code review triage: its findings come with the run's review data.
+  const { data: reviewData } = useReview(
+    review && run?.state === "HUMAN" ? run.id : null,
+  );
   if (!review?.outcomes?.length || !run) return null;
   const node = ticket?.node ?? "";
 
@@ -218,6 +223,39 @@ export function FactoryDecisionForm() {
       });
     else go();
   };
+
+  const findings =
+    reviewData?.node.id === node ? reviewData.findings : undefined;
+  if (findings) {
+    const sentLabel = sent?.node === node ? sent.label : null;
+    if (sentLabel)
+      return (
+        <FactoryDecisionFormView
+          review={review}
+          sending={false}
+          sent={sentLabel}
+          onSend={send}
+        />
+      );
+    return (
+      <section
+        className="mx-auto my-3 flex w-full max-w-3xl flex-col gap-2 rounded-xl border border-border bg-surface p-3"
+        data-testid="factory-review-triage"
+      >
+        <h3 className="text-sm font-medium text-content">
+          {reviewData!.node.title}
+        </h3>
+        <ReviewTriage
+          key={`${run.id}:${node}:${ticket?.updatedAt}`}
+          findings={findings}
+          outcomes={reviewData!.node.outcomes}
+          sending={decide.isPending}
+          onSend={(o, comment) => send(o as FactoryOutcome, comment)}
+        />
+        {modal}
+      </section>
+    );
+  }
 
   return (
     <>

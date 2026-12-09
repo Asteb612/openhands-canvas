@@ -355,6 +355,29 @@ const BASE = {
     "{label} envoyé. La factory l'applique au prochain passage.",
     "{label} sent. The factory applies it on its next pass.",
   ],
+  triageApply: ["Appliquer", "Apply"],
+  triageIgnore: ["Ignorer", "Ignore"],
+  triageEdit: ["Modifier", "Rewrite"],
+  triageEditPlaceholder: [
+    "Ce que l'agent doit faire à la place",
+    "What the agent should do instead",
+  ],
+  triageEditMissing: [
+    "Écris la consigne des constats à modifier",
+    "Write the instruction of the findings to rewrite",
+  ],
+  triageImportant: ["important", "important"],
+  triageNit: ["détail", "nit"],
+  triageProposal: ["Proposition :", "Proposal:"],
+  triageNote: [
+    "Remarque pour l'agent (facultatif)",
+    "Note for the agent (optional)",
+  ],
+  triageSend: [
+    "Envoyer {n} constat(s) à l'agent",
+    "Send {n} finding(s) to the agent",
+  ],
+  triageSkip: ["Tout ignorer et continuer", "Ignore all and go on"],
   decisionWaiting: [
     "Décision attendue sur {what}",
     "Decision waiting on {what}",
