@@ -275,6 +275,19 @@ export interface ReviewData {
     }[];
   };
   files: ReviewFile[];
+  /** Triage of a code review (human node with findingsFrom): its latest findings. */
+  findings?: { node: string; summary: string; items: ReviewFinding[] };
+}
+
+/** One finding of the code review, numbered for the triage. */
+export interface ReviewFinding {
+  id: number;
+  severity: "important" | "nit";
+  category?: string;
+  file?: string;
+  line?: number;
+  summary: string;
+  fix?: string;
 }
 
 /**

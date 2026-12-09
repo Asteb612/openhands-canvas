@@ -17,6 +17,7 @@ import {
 import { useFactoryT } from "./i18n";
 import { Button, StateMessage, textareaClassName, useConfirm } from "./ui";
 import { isVisual, reviewKind, ReviewFileView } from "./review-file-view";
+import { ReviewTriage } from "./review-triage";
 
 type Outcome = ReviewData["node"]["outcomes"][number];
 
@@ -59,14 +60,14 @@ export function DecisionPanel({
       </StateMessage>
     );
 
-  const send = (o: Outcome) => {
-    if (o.requireComment && !comment.trim()) {
+  const send = (o: Outcome, text = comment.trim()) => {
+    if (o.requireComment && !text) {
       reportFactoryError(t("commentRequired", { label: o.label }));
       return;
     }
     const go = () =>
       decide.mutate(
-        { runId, outcome: o.id, comment: comment.trim() },
+        { runId, outcome: o.id, comment: text },
         {
           onSuccess: () => {
             displaySuccessToast(t("decisionSent", { label: o.label }));
@@ -101,7 +102,14 @@ export function DecisionPanel({
           </p>
         )}
       </div>
-      {data.files.length > 0 ? (
+      {data.findings ? (
+        <ReviewTriage
+          findings={data.findings}
+          outcomes={data.node.outcomes}
+          sending={decide.isPending}
+          onSend={(o, text) => send(o, text)}
+        />
+      ) : data.files.length > 0 ? (
         <>
           <div
             className="flex flex-wrap gap-1"
@@ -155,6 +163,36 @@ export function DecisionPanel({
       ) : (
         <p className="text-sm text-muted">{t("noReviewFiles")}</p>
       )}
+      {!data.findings && (
+        <DecisionComment
+          comment={comment}
+          setComment={setComment}
+          outcomes={data.node.outcomes}
+          disabled={decide.isPending}
+          onPick={(o) => send(o)}
+        />
+      )}
+      {modal}
+    </div>
+  );
+}
+
+function DecisionComment({
+  comment,
+  setComment,
+  outcomes,
+  disabled,
+  onPick,
+}: {
+  comment: string;
+  setComment: (c: string) => void;
+  outcomes: Outcome[];
+  disabled: boolean;
+  onPick: (o: Outcome) => void;
+}) {
+  const t = useFactoryT();
+  return (
+    <>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm text-content">{t("comment")}</span>
         <textarea
@@ -166,23 +204,20 @@ export function DecisionPanel({
         />
       </label>
       <div className="flex flex-wrap justify-end gap-2">
-        {data.node.outcomes.map((o) => (
+        {outcomes.map((o) => (
           <Button
             key={o.id}
             type="button"
             variant={VARIANT[o.kind] ?? "secondary"}
-            isDisabled={
-              decide.isPending || (o.requireComment && !comment.trim())
-            }
-            onClick={() => send(o)}
+            isDisabled={disabled || (o.requireComment && !comment.trim())}
+            onClick={() => onPick(o)}
             testId={`review-outcome-${o.id}`}
           >
             {o.label}
           </Button>
         ))}
       </div>
-      {modal}
-    </div>
+    </>
   );
 }
 

@@ -66,6 +66,9 @@ const REVIEW_FOCUS = [
   "conventions",
 ] as const;
 
+/** Claude Code models of a reviewer (orchestrator MODEL_IDS, "default" aside). */
+const REVIEW_MODELS = ["opus", "sonnet", "fable", "haiku"] as const;
+
 /** Claude Code reasoning effort of an agent or review step (orchestrator EFFORT_LEVELS). */
 const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
 
@@ -129,6 +132,24 @@ function ReviewForm({ c, set, ro }: FormProps) {
           onChange={(blockOn) => set({ blockOn })}
         />
       </Field>
+      <Field label={t("wfReviewModel")}>
+        <Select
+          value={c.model ?? "default"}
+          disabled={ro}
+          testId="wf-review-model"
+          options={[
+            ["default", t("wfEffortDefault")],
+            ...REVIEW_MODELS.map((m): [string, string] => [m, m]),
+          ]}
+          onChange={(v) => set({ model: v === "default" ? undefined : v })}
+        />
+      </Field>
+      <Check
+        label={t("wfReviewTriage")}
+        checked={!!c.triage}
+        disabled={ro}
+        onChange={(triage) => set({ triage })}
+      />
       <EffortField c={c} set={set} ro={ro} />
       <Field
         label={t("wfReviewInstructions")}

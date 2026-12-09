@@ -355,6 +355,34 @@ const BASE = {
     "{label} envoyé. La factory l'applique au prochain passage.",
     "{label} sent. The factory applies it on its next pass.",
   ],
+  wfReviewModel: ["Modèle du relecteur", "Reviewer model"],
+  wfReviewTriage: [
+    "Tri par le propriétaire : chaque constat est soumis au tri (nœud humain « constats de » ce nœud) au lieu de repartir directement vers l'agent",
+    "Owner triage: every finding goes to the triage (human node taking its findings from this node) instead of straight back to the agent",
+  ],
+  triageApply: ["Appliquer", "Apply"],
+  triageIgnore: ["Ignorer", "Ignore"],
+  triageEdit: ["Modifier", "Rewrite"],
+  triageEditPlaceholder: [
+    "Ce que l'agent doit faire à la place",
+    "What the agent should do instead",
+  ],
+  triageEditMissing: [
+    "Écris la consigne des constats à modifier",
+    "Write the instruction of the findings to rewrite",
+  ],
+  triageImportant: ["important", "important"],
+  triageNit: ["détail", "nit"],
+  triageProposal: ["Proposition :", "Proposal:"],
+  triageNote: [
+    "Remarque pour l'agent (facultatif)",
+    "Note for the agent (optional)",
+  ],
+  triageSend: [
+    "Envoyer {n} constat(s) à l'agent",
+    "Send {n} finding(s) to the agent",
+  ],
+  triageSkip: ["Tout ignorer et continuer", "Ignore all and go on"],
   decisionWaiting: [
     "Décision attendue sur {what}",
     "Decision waiting on {what}",
