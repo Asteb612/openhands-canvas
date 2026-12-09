@@ -99,3 +99,20 @@ export function useResumeRun() {
     meta: QUIET,
   });
 }
+
+/**
+ * Close a run by hand (open or failed): cancelled, agent stopped, trigger label removed,
+ * stack down; `closeIssue` closes the GitHub issue too. Resumable later.
+ */
+export function useCloseRun() {
+  const invalidate = useInvalidateRuns();
+  return useMutation({
+    mutationFn: (v: { runId: number; closeIssue: boolean; comment: string }) =>
+      factoryFetch<{ ok: true }>(`/runs/${v.runId}/close`, {
+        method: "POST",
+        body: { closeIssue: v.closeIssue, comment: v.comment },
+      }),
+    onSuccess: invalidate,
+    meta: QUIET,
+  });
+}

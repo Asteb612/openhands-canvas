@@ -30,6 +30,7 @@ import { useSelectedProject } from "../project-context";
 import { RunConversationLink } from "../sandbox";
 import { RunStateChip } from "../run-status";
 import { useResume } from "../resume-run";
+import { useClose } from "../close-run";
 import { isTerminal } from "../states";
 import { splitTask, useFactoryTaskOptions } from "../task-type";
 import {
@@ -69,6 +70,7 @@ function TicketCard({
   const t = useFactoryT();
   const { ask, modal, retry, retrying } = useRetry(run);
   const resume = useResume(run);
+  const close = useClose(run);
   const subject = useRunSubject()(run);
   const scheduled = isScheduledRun(run);
   const ref = React.useRef<HTMLLIElement>(null);
@@ -169,12 +171,23 @@ function TicketCard({
             {t("resumeRun")}
           </button>
         )}
+        {close.canClose && (
+          <button
+            type="button"
+            onClick={close.open}
+            disabled={close.closing}
+            className={cn(textActionClassName, !resume.canResume && "ml-auto")}
+            data-testid={`ticket-close-${run.id}`}
+          >
+            {t("closeRun")}
+          </button>
+        )}
         {run.state === "FAILED" && (
           <button
             type="button"
             onClick={retry}
             disabled={retrying}
-            className={cn(textActionClassName, !resume.canResume && "ml-auto")}
+            className={textActionClassName}
             data-testid={`ticket-retry-${run.id}`}
           >
             {t("retry")}
@@ -183,6 +196,7 @@ function TicketCard({
       </div>
       {modal}
       {resume.modal}
+      {close.modal}
     </li>
   );
 }

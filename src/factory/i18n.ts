@@ -227,6 +227,16 @@ const BASE = {
   ],
   resumeConfirm: ["Reprendre", "Resume"],
   resumed: ["Run {id} repris à « {node} »", "Run {id} resumed at “{node}”"],
+  closeRun: ["Clôturer…", "Close…"],
+  closeTitle: ["Clôturer {subject} ?", "Close {subject}?"],
+  closeHint: [
+    "L'agent s'arrête, le run est annulé et le label déclencheur retiré : la factory ne le relance pas. Sa stack est arrêtée ; sa sandbox est gardée jusqu'à l'archivage de la conversation. « Reprendre » reste possible.",
+    "The agent stops, the run is cancelled and its trigger label removed: the factory does not start it again. Its stack is stopped; its sandbox is kept until the conversation is archived. “Resume” stays possible.",
+  ],
+  closeIssue: ["Fermer aussi l'issue GitHub", "Also close the GitHub issue"],
+  closeComment: ["Raison (facultatif)", "Reason (optional)"],
+  closeConfirm: ["Clôturer", "Close"],
+  closed: ["{subject} clôturé", "{subject} closed"],
   opensWhenPicked: [
     "La conversation s'ouvrira à la prise en charge.",
     "The conversation opens when the factory picks it up.",
