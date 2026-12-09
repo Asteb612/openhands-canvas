@@ -355,6 +355,11 @@ const BASE = {
     "{label} envoyé. La factory l'applique au prochain passage.",
     "{label} sent. The factory applies it on its next pass.",
   ],
+  wfReviewModel: ["Modèle du relecteur", "Reviewer model"],
+  wfReviewTriage: [
+    "Tri par le propriétaire : chaque constat est soumis au tri (nœud humain « constats de » ce nœud) au lieu de repartir directement vers l'agent",
+    "Owner triage: every finding goes to the triage (human node taking its findings from this node) instead of straight back to the agent",
+  ],
   triageApply: ["Appliquer", "Apply"],
   triageIgnore: ["Ignorer", "Ignore"],
   triageEdit: ["Modifier", "Rewrite"],
