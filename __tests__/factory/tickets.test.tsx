@@ -573,6 +573,19 @@ describe("tickets page", () => {
       }),
     );
   });
+
+  it("closes a failed run, the issue too when ticked", async () => {
+    await renderPage();
+    await userEvent.click(await screen.findByTestId("ticket-close-4"));
+    await userEvent.click(await screen.findByTestId("close-issue"));
+    await userEvent.type(screen.getByTestId("close-comment"), "doublon");
+    await userEvent.click(await screen.findByTestId("confirm-button"));
+    await waitFor(() =>
+      expect(
+        calls.find((c) => c.url.endsWith("/factory-api/runs/4/close"))?.body,
+      ).toEqual({ closeIssue: true, comment: "doublon" }),
+    );
+  });
 });
 
 describe("task type picker", () => {

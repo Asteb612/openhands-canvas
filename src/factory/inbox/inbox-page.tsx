@@ -12,6 +12,7 @@ import { useFactoryT } from "../i18n";
 import { conversationPath, useSelectedProject } from "../project-context";
 import { FactoryQuestionCard } from "../questions/question-card";
 import { useResume } from "../resume-run";
+import { useClose } from "../close-run";
 import { Button, FactoryShell, PageHeading, StateMessage } from "../ui";
 
 function ticketLabel(r: { issue?: number | null; title?: string }) {
@@ -69,6 +70,7 @@ function RunRow({
 function FailedRow({ run }: { run: FactoryRun }) {
   const t = useFactoryT();
   const { canResume, open, modal, resuming } = useResume(run);
+  const close = useClose(run);
   return (
     <>
       <RunRow
@@ -81,20 +83,34 @@ function FailedRow({ run }: { run: FactoryRun }) {
           )
         }
         action={
-          canResume && (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={open}
-              isDisabled={resuming}
-              testId={`inbox-resume-${run.id}`}
-            >
-              {t("inboxResume")}
-            </Button>
-          )
+          <div className="flex shrink-0 flex-col gap-1">
+            {canResume && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={open}
+                isDisabled={resuming}
+                testId={`inbox-resume-${run.id}`}
+              >
+                {t("inboxResume")}
+              </Button>
+            )}
+            {close.canClose && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={close.open}
+                isDisabled={close.closing}
+                testId={`inbox-close-${run.id}`}
+              >
+                {t("closeRun")}
+              </Button>
+            )}
+          </div>
         }
       />
       {modal}
+      {close.modal}
     </>
   );
 }

@@ -12,6 +12,7 @@ import { TicketSteps } from "./ticket-steps";
 import { workflowEditorLink } from "./conversation-banner";
 import { WorkflowPreview } from "./workflows/workflow-preview";
 import { useResume } from "./resume-run";
+import { useClose } from "./close-run";
 import type { FactoryRun } from "./api";
 import { Button, Notice, StateMessage, textActionClassName } from "./ui";
 
@@ -32,6 +33,27 @@ function ResumeAction({ run }: { run: FactoryRun }) {
         {t("resumeRun")}
       </Button>
       {resume.modal}
+    </div>
+  );
+}
+
+/** Close the run of this conversation (open or failed): the factory lets the ticket go. */
+function CloseAction({ run }: { run: FactoryRun }) {
+  const t = useFactoryT();
+  const close = useClose(run);
+  if (!close.canClose) return null;
+  return (
+    <div>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={close.open}
+        isDisabled={close.closing}
+        testId="factory-close"
+      >
+        {t("closeRun")}
+      </Button>
+      {close.modal}
     </div>
   );
 }
@@ -191,8 +213,13 @@ export default function FactoryTicketTab() {
         runId={run?.state === "HUMAN" ? run.id : undefined}
         project={run?.project}
       />
-      {(run?.state === "FAILED" || run?.state === "CANCELLED") && (
-        <ResumeAction run={run} />
+      {run && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {(run.state === "FAILED" || run.state === "CANCELLED") && (
+            <ResumeAction run={run} />
+          )}
+          <CloseAction run={run} />
+        </div>
       )}
     </div>
   );
